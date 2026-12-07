@@ -1,0 +1,1064 @@
+[
+ {
+  "id": "AMB/U1/ABC/5/001",
+  "location": "360T-01 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-23"
+ },
+ {
+  "id": "AMB/U1/ABC/10/002",
+  "location": "360T-02 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-08-28"
+ },
+ {
+  "id": "AMB/U1/ABC/5/003",
+  "location": "250T-01 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-29"
+ },
+ {
+  "id": "AMB/U1/ABC/10/004",
+  "location": "300T-01 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-10"
+ },
+ {
+  "id": "AMB/U1/ABC/10/005",
+  "location": "250T-04 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-10-24"
+ },
+ {
+  "id": "AMB/U1/ABC/10/006",
+  "location": "300T-02 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-24"
+ },
+ {
+  "id": "AMB/U1/ABC/10/007",
+  "location": "Near Innovation Gallery",
+  "shop": "Admin & Offices",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-24"
+ },
+ {
+  "id": "AMB/U1/ABC/5/008",
+  "location": "450T M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-24"
+ },
+ {
+  "id": "AMB/U1/ABC/5/009",
+  "location": "850T-01 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-24"
+ },
+ {
+  "id": "AMB/U1/ABC/10/010",
+  "location": "1080T-01 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-24"
+ },
+ {
+  "id": "AMB/U1/ABC/10/011",
+  "location": "650T M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-24"
+ },
+ {
+  "id": "AMB/U1/ABC/10/012",
+  "location": "900T M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-09-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/013",
+  "location": "1300T-01 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-10"
+ },
+ {
+  "id": "AMB/U1/ABC/10/014",
+  "location": "1300T-02 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-08-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/015",
+  "location": "1300T-005 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-29"
+ },
+ {
+  "id": "AMB/U1/ABC/10/016",
+  "location": "850T-02 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-08-28"
+ },
+ {
+  "id": "AMB/U1/ABC/5/017",
+  "location": "850T-03 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-10"
+ },
+ {
+  "id": "AMB/U1/ABC/10/018",
+  "location": "470T-02 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-24"
+ },
+ {
+  "id": "AMB/U1/ABC/5/019",
+  "location": "TOOL ROOM",
+  "shop": "Tool Room",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-10"
+ },
+ {
+  "id": "AMB/U1/ABC/10/020",
+  "location": "480T M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-10"
+ },
+ {
+  "id": "AMB/U1/ABC/10/021",
+  "location": "680T M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-08-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/022",
+  "location": "800T M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-08-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/023",
+  "location": "1020T-01 M/C Moulding",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-10"
+ },
+ {
+  "id": "AMB/U1/ABC/5/024",
+  "location": "Auto Brazing HE",
+  "shop": "HEX Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-08-28"
+ },
+ {
+  "id": "AMB/U1/ABC/5/025",
+  "location": "Oil dry oven HE",
+  "shop": "HEX Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-10"
+ },
+ {
+  "id": "AMB/U1/ABC/5/026",
+  "location": "Oil dry oven HE",
+  "shop": "HEX Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-23"
+ },
+ {
+  "id": "AMB/U1/ABC/5/027",
+  "location": "V-Expender HE",
+  "shop": "HEX Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-08-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/028",
+  "location": "Fin Press M/C HE",
+  "shop": "HEX Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-24"
+ },
+ {
+  "id": "AMB/U1/ABC/5/029",
+  "location": "Fin Press M/C HE",
+  "shop": "HEX Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-08-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/030",
+  "location": "Fin Room Press M/C HE",
+  "shop": "HEX Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-08-28"
+ },
+ {
+  "id": "AMB/U1/ABC/5/031",
+  "location": "Fin Room Press M/C HE",
+  "shop": "HEX Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-12-19"
+ },
+ {
+  "id": "AMB/U1/ABC/5/032",
+  "location": "Coil Area",
+  "shop": "HEX Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-12-19"
+ },
+ {
+  "id": "AMB/U1/CO2/6.5/033",
+  "location": "Moulding machine",
+  "shop": "Moulding Shop",
+  "type": "CO2",
+  "cap": "6.5KG",
+  "insp": "2026-09-01",
+  "refill": "2026-12-09"
+ },
+ {
+  "id": "AMB/U1/ABC/10/034",
+  "location": "120-T machine",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-26"
+ },
+ {
+  "id": "AMB/U1/ABC/5/035",
+  "location": "200T machine",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-08-27"
+ },
+ {
+  "id": "AMB/U1/ABC/10/036",
+  "location": "800T machine",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-04-11"
+ },
+ {
+  "id": "AMB/U1/ABC/10/037",
+  "location": "TOOL ROOM",
+  "shop": "Tool Room",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-29"
+ },
+ {
+  "id": "AMB/U1/ABC/10/038",
+  "location": "Dispatch",
+  "shop": "Dispatch & FG",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-09-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/039",
+  "location": "AC Testing Area",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-12-19"
+ },
+ {
+  "id": "AMB/U1/ABC/5/040",
+  "location": "AC Testing Area",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-06-30"
+ },
+ {
+  "id": "AMB/U1/ABC/10/041",
+  "location": "Dispatch Office",
+  "shop": "Dispatch & FG",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-24"
+ },
+ {
+  "id": "AMB/U1/ABC/5/042",
+  "location": "Maintenance Office",
+  "shop": "Admin & Offices",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-10"
+ },
+ {
+  "id": "AMB/U1/ABC/5/043",
+  "location": "FG Storage",
+  "shop": "Dispatch & FG",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-08-09"
+ },
+ {
+  "id": "AMB/U1/ABC/5/044",
+  "location": "Forklift",
+  "shop": "Dispatch & FG",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-08-14"
+ },
+ {
+  "id": "AMB/U1/ABC/5/045",
+  "location": "Dispatch",
+  "shop": "Dispatch & FG",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-12-19"
+ },
+ {
+  "id": "AMB/U1/ABC/5/046",
+  "location": "Dispatch",
+  "shop": "Dispatch & FG",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-10"
+ },
+ {
+  "id": "AMB/U1/ABC/10/047",
+  "location": "Sub Asambly Line",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-29"
+ },
+ {
+  "id": "AMB/U1/ABC/5/048",
+  "location": "Sub Asambly Line",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-19"
+ },
+ {
+  "id": "AMB/U1/ABC/10/049",
+  "location": "Sub Asambly Line",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-29"
+ },
+ {
+  "id": "AMB/U1/ABC/10/050",
+  "location": "Sub Asambly Line",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-29"
+ },
+ {
+  "id": "AMB/U1/ABC/10/051",
+  "location": "Sub Asambly Line",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-12-19"
+ },
+ {
+  "id": "AMB/U1/ABC/10/052",
+  "location": "Sub Asambly Line",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-29"
+ },
+ {
+  "id": "AMB/U1/ABC/5/053",
+  "location": "Sub Asambly Line",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-08-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/054",
+  "location": "Sub Asambly",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-02-11"
+ },
+ {
+  "id": "AMB/U1/CO2/6.5/055",
+  "location": "Sub Asambly",
+  "shop": "Assembly",
+  "type": "CO2",
+  "cap": "4.5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-03-23"
+ },
+ {
+  "id": "AMB/U1/ABC/5/056",
+  "location": "Sub assy",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-29"
+ },
+ {
+  "id": "AMB/U1/CO2/6.5/057",
+  "location": "Production Office",
+  "shop": "Admin & Offices",
+  "type": "CO2",
+  "cap": "6.5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-03-23"
+ },
+ {
+  "id": "AMB/U1/ABC/5/058",
+  "location": "Line2Breging",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-24"
+ },
+ {
+  "id": "AMB/U1/ABC/5/059",
+  "location": "Line1Breging",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-12-19"
+ },
+ {
+  "id": "AMB/U1/ABC/5/060",
+  "location": "Line2 Compresor Area",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-03-28"
+ },
+ {
+  "id": "AMB/U1/ABC/5/061",
+  "location": "Line1 -Piller",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-12-19"
+ },
+ {
+  "id": "AMB/U1/ABC/5/062",
+  "location": "Line1 -Piller",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-12-19"
+ },
+ {
+  "id": "AMB/U1/ABC/10/063",
+  "location": "Line1 -Piller",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-12-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/064",
+  "location": "Line1 -Piller",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-10"
+ },
+ {
+  "id": "AMB/U1/ABC/5/065",
+  "location": "Line1 -Piller",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-11"
+ },
+ {
+  "id": "AMB/U1/ABC/5/066",
+  "location": "Dispatch Catter Office",
+  "shop": "Dispatch & FG",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-29"
+ },
+ {
+  "id": "AMB/U1/ABC/5/067",
+  "location": "EPS Store Area",
+  "shop": "Stores",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-23"
+ },
+ {
+  "id": "AMB/U1/ABC/5/068",
+  "location": "EPS Store Area",
+  "shop": "Stores",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-23"
+ },
+ {
+  "id": "AMB/U1/ABC/10/069",
+  "location": "Store Area",
+  "shop": "Stores",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-06-13"
+ },
+ {
+  "id": "AMB/U1/ABC/10/070",
+  "location": "Store Area Rack 03",
+  "shop": "Stores",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-03-28"
+ },
+ {
+  "id": "AMB/U1/CO2/6.5/071",
+  "location": "UP5PPPP-9Panel",
+  "shop": "Utility",
+  "type": "CO2",
+  "cap": "6.5KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-10"
+ },
+ {
+  "id": "AMB/U1/CO2/6.5/072",
+  "location": "IQC-Office",
+  "shop": "Stores",
+  "type": "CO2",
+  "cap": "4.5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-02-11"
+ },
+ {
+  "id": "AMB/U1/ABC/5/073",
+  "location": "IQC-Office",
+  "shop": "Stores",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-02-19"
+ },
+ {
+  "id": "AMB/U1/ABC/5/074",
+  "location": "Line2Breging Area",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-11"
+ },
+ {
+  "id": "AMB/U1/ABC/10/075",
+  "location": "Store Office Main Gate",
+  "shop": "Stores",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-06-27"
+ },
+ {
+  "id": "AMB/U1/ABC/10/076",
+  "location": "Store Office Sater Gate",
+  "shop": "Stores",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-07-24"
+ },
+ {
+  "id": "AMB/U1/ABC/10/077",
+  "location": "Store Room 03",
+  "shop": "Stores",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-12-19"
+ },
+ {
+  "id": "AMB/U1/ABC/10/078",
+  "location": "Store Room 03",
+  "shop": "Stores",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-09-22"
+ },
+ {
+  "id": "AMB/U1/ABC/10/079",
+  "location": "Moulding FG Area",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-10"
+ },
+ {
+  "id": "AMB/U1/ABC/10/080",
+  "location": "Solar Panel",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-29"
+ },
+ {
+  "id": "AMB/U1/ABC/10/081",
+  "location": "Solar Panel",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-24"
+ },
+ {
+  "id": "AMB/U1/ABC/5/082",
+  "location": "Pansasonic Dog",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-04-28"
+ },
+ {
+  "id": "AMB/U1/ABC/5/083",
+  "location": "Granding Room",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-03-28"
+ },
+ {
+  "id": "AMB/U1/CO2/6.5/084",
+  "location": "Fire Pump House",
+  "shop": "Utility",
+  "type": "CO2",
+  "cap": "6.5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-01-01"
+ },
+ {
+  "id": "AMB/U1/ABC/10/085",
+  "location": "Fire Pump House",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-01-01"
+ },
+ {
+  "id": "AMB/U1/ABC/5/086",
+  "location": "STP Plant",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-01-01"
+ },
+ {
+  "id": "AMB/U1/ABC/5/087",
+  "location": "LPG Plant",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-01-01"
+ },
+ {
+  "id": "AMB/U1/ABC/10/088",
+  "location": "LPG Plant",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-10-02"
+ },
+ {
+  "id": "AMB/U1/ABC/10/089",
+  "location": "LPG Plant",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-01-01"
+ },
+ {
+  "id": "AMB/U1/ABC/5/090",
+  "location": "LPG Plant",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-06-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/091",
+  "location": "LPG Plant",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-06-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/092",
+  "location": "LPG Plant",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-06-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/094",
+  "location": "N2&O2Plant",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-06-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/095",
+  "location": "Canteen",
+  "shop": "Admin & Offices",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-04-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/096",
+  "location": "Canteen",
+  "shop": "Admin & Offices",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-29"
+ },
+ {
+  "id": "AMB/U1/ABC/10/097",
+  "location": "Canteen",
+  "shop": "Admin & Offices",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-29"
+ },
+ {
+  "id": "AMB/U1/ABC/10/098",
+  "location": "Helium Gas Cylinder Rack",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-06-23"
+ },
+ {
+  "id": "AMB/U1/ABC/10/099",
+  "location": "Helium Gas Cylinder Rack",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-03-27"
+ },
+ {
+  "id": "AMB/U1/ABC/10/100",
+  "location": "PDP-10",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-02-19"
+ },
+ {
+  "id": "AMB/U1/ABC/10/101",
+  "location": "Admin Office",
+  "shop": "Admin & Offices",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-03-20"
+ },
+ {
+  "id": "AMB/U1/ABC/5/102",
+  "location": "Admin Office",
+  "shop": "Admin & Offices",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-29"
+ },
+ {
+  "id": "AMB/U1/ABC/5/103",
+  "location": "Admin Office",
+  "shop": "Admin & Offices",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-10-02"
+ },
+ {
+  "id": "AMB/U1/ABC/10/104",
+  "location": "Pantry",
+  "shop": "Admin & Offices",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-24"
+ },
+ {
+  "id": "AMB/U1/ABC/5/105",
+  "location": "Admin Office Gallery",
+  "shop": "Admin & Offices",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-03-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/106",
+  "location": "Store Storge",
+  "shop": "Stores",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-02-11"
+ },
+ {
+  "id": "AMB/U1/ABC/10/107",
+  "location": "Gate-01",
+  "shop": "Admin & Offices",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-02-11"
+ },
+ {
+  "id": "AMB/U1/ABC/5/108",
+  "location": "D.G Set",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-03-27"
+ },
+ {
+  "id": "AMB/U1/ABC/10/110",
+  "location": "D.G Set",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-03-28"
+ },
+ {
+  "id": "AMB/U1/ABC/10/111",
+  "location": "LT ROOM",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-03-23"
+ },
+ {
+  "id": "AMB/U1/CO2/6.5/112",
+  "location": "LT ROOM",
+  "shop": "Utility",
+  "type": "CO2",
+  "cap": "6.5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-03-23"
+ },
+ {
+  "id": "AMB/U1/CO2/6.5/113",
+  "location": "LT ROOM",
+  "shop": "Utility",
+  "type": "CO2",
+  "cap": "6.5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-03-23"
+ },
+ {
+  "id": "AMB/U1/ABC/10/114",
+  "location": "Transformar",
+  "shop": "Utility",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-03-23"
+ },
+ {
+  "id": "AMB/U1/ABC/5/115",
+  "location": "Location not given",
+  "shop": "Unassigned",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-05-29"
+ },
+ {
+  "id": "AMB/U1/ABC/5/116",
+  "location": "Cuttar Room",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-12-05"
+ },
+ {
+  "id": "AMB/U1/ABC/10/117",
+  "location": "Store Room",
+  "shop": "Stores",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2026-02-10"
+ },
+ {
+  "id": "AMB/U1/ABC/5/118",
+  "location": "Manual ASSY (Line-2)",
+  "shop": "Assembly",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-04-24"
+ },
+ {
+  "id": "AMB/U1/ABC/5/119",
+  "location": "Moulding FG Area",
+  "shop": "Moulding Shop",
+  "type": "ABC",
+  "cap": "5KG",
+  "insp": "2026-09-01",
+  "refill": "2025-04-24"
+ },
+ {
+  "id": "AMB/U1/ABC/10/120",
+  "location": "Store Area",
+  "shop": "Stores",
+  "type": "ABC",
+  "cap": "10KG",
+  "insp": "2026-09-01",
+  "refill": "2025-02-11"
+ }
+]

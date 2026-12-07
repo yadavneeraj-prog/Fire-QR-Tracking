@@ -1,0 +1,396 @@
+import { useEffect, useState } from 'react';
+import { readSheet } from 'read-excel-file/browser';
+import api, { errMsg } from '../api';
+import { AllocTag, Dots, Due, Modal, QrImage, Tag, Timer } from '../components/ui';
+import { ALLOC, INTERVALS, IMPORT_HEADER, daysUntil, fd, mapRows, nextDueYmd, splitText } from '../utils';
+import { SendRefill, InstallSpare, BackFromRefill } from './Moves';
+
+const REASONS = ['Tag damaged', 'Tag faded / unreadable', 'Tag lost', 'Equipment relocated', 'Other'];
+
+export default function Equipment({ masters, setMasters, onOpen, onHistory, notify, refreshKey, onChanged }) {
+  const [list, setList] = useState(null);
+  const [total, setTotal] = useState(0);
+  const [set, setSet] = useState({ redAt: 10 });
+  const [shop, setShop] = useState('');
+  const [type, setType] = useState('');
+  const [alloc, setAlloc] = useState('');
+  const [modal, setModal] = useState(null);
+  const [err, setErr] = useState('');
+
+  async function load() {
+    try {
+      const r = await api.get('/equipment', { params: { shop: shop || undefined, type: type || undefined, alloc: alloc || undefined } });
+      setList(r.data.items); setTotal(r.data.total); setSet(r.data.set); setErr('');
+    } catch (e) { setErr(errMsg(e)); }
+  }
+  useEffect(() => { load(); }, [shop, type, alloc, refreshKey]);
+
+  const changed = (m) => { if (m) notify(m); load(); onChanged(); };
+  const close = () => setModal(null);
+  const move = (e) => setModal({ kind: e.alloc === 'use' ? 'refill' : e.alloc === 'spare' ? 'install' : 'back', eq: e });
+
+  return (
+    <div>
+      <div className="row">
+        <span className="mut sm">Filter list:</span>
+        <select value={shop} onChange={(e) => setShop(e.target.value)} style={{ width: 'min(200px,100%)' }}>
+          <option value="">All shops</option>{masters.shops.map((s) => <option key={s}>{s}</option>)}
+        </select>
+        <select value={type} onChange={(e) => setType(e.target.value)} style={{ width: 'min(180px,100%)' }}>
+          <option value="">All types</option>{masters.types.map((s) => <option key={s}>{s}</option>)}
+        </select>
+        <select value={alloc} onChange={(e) => setAlloc(e.target.value)} style={{ width: 'min(180px,100%)' }}>
+          <option value="">All allocations</option>{Object.entries(ALLOC).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+        <span className="mut sm" style={{ marginLeft: 'auto' }}>{list ? `${list.length} of ${total} items` : ''}</span>
+        <button className="btn" onClick={() => setModal({ kind: 'refill' })}>🧯 Send for refill</button>
+        <button className="btn" onClick={() => setModal({ kind: 'import' })}>⬆ Bulk import</button>
+        <button className="btn" onClick={() => setModal({ kind: 'interval' })} disabled={!list?.length}>Set refill / HPT interval</button>
+        <button className="btn p" onClick={() => setModal({ kind: 'form' })}>+ Register (manual)</button>
+      </div>
+      {err && <p className="err">{err}</p>}
+
+      <div className="panel glass">
+        <div className="scroll">
+          <table className="stack">
+            <thead><tr><th>QR</th><th>ID</th><th>Type</th><th>Cap.</th><th>Allocation</th><th>Shop</th><th>Location</th><th>{set.redAt}-day check</th><th>Next refill</th><th>Next HPT</th><th>Status</th><th></th><th></th></tr></thead>
+            <tbody>
+              {!list ? <tr><td colSpan={13} className="empty">Loading…</td></tr>
+                : list.length ? list.map((e) => (
+                  <tr key={e.eqId}>
+                    <td data-l="QR"><div style={{ background: '#fff', borderRadius: 6, padding: 2, width: 48 }}><QrImage eqId={e.eqId} size={44} scale={3} /></div></td>
+                    <td data-l="ID"><b>{e.eqId}</b></td>
+                    <td data-l="Type">{e.type}</td>
+                    <td data-l="Cap.">{e.cap || '—'}</td>
+                    <td data-l="Allocation"><AllocTag e={e} /></td>
+                    <td data-l="Shop">{e.shop}</td>
+                    <td data-l="Location">{e.location}</td>
+                    <td data-l="Check"><Timer s={e.status} /></td>
+                    <td data-l="Next refill"><Due d={e.refill} /></td>
+                    <td data-l="Next HPT"><Due d={e.hpt} /></td>
+                    <td data-l="Status"><Tag tone={e.status.tone}>{e.status.label}</Tag></td>
+                    <td><button className="btn sm" style={{ whiteSpace: 'nowrap' }} onClick={() => move(e)}>{e.alloc === 'use' ? '🧯 Send for refill' : e.alloc === 'spare' ? '🔁 Install' : '✅ Back'}</button></td>
+                    <td>
+                      <Dots items={[['open', 'Open / inspect'], ['move', e.alloc === 'use' ? 'Send for refill / interchange' : e.alloc === 'spare' ? 'Install this spare' : 'Back from refill'], ['qr', 'View / print QR'], ['re', 'Reprint QR'], ['his', 'History'], ['add', 'Add new'], ['edit', 'Edit'], ['del', 'Delete', true]]}
+                        onPick={(a) => {
+                          if (a === 'open') onOpen(e.eqId); else if (a === 'move') move(e); else if (a === 'qr') setModal({ kind: 'qr', eq: e });
+                          else if (a === 're') setModal({ kind: 'reprint', eq: e }); else if (a === 'his') onHistory(e.eqId);
+                          else if (a === 'add') setModal({ kind: 'form' }); else if (a === 'edit') setModal({ kind: 'form', eq: e }); else setModal({ kind: 'delete', eq: e });
+                        }} />
+                    </td>
+                  </tr>
+                )) : <tr><td colSpan={13} className="empty">{shop || type || alloc ? 'No equipment matches the filter.' : 'No equipment yet. Use “Bulk import” or “+ Register (manual)”.'}</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {modal?.kind === 'form' && <EqForm eq={modal.eq} masters={masters} setMasters={setMasters} onClose={close}
+        onSaved={(eq, isNew) => { changed(isNew ? '' : `${eq.eqId} updated`); if (isNew) setModal({ kind: 'qr', eq }); else close(); }} />}
+      {modal?.kind === 'qr' && <QrModal eq={modal.eq} onClose={close} onReprint={() => setModal({ kind: 'reprint', eq: modal.eq })} />}
+      {modal?.kind === 'reprint' && <Reprint eq={modal.eq} onClose={close} onDone={(eq) => { changed('Reprint logged'); setModal({ kind: 'qr', eq }); }} />}
+      {modal?.kind === 'delete' && <DeleteEq eq={modal.eq} onClose={close} onDone={() => { changed(`${modal.eq.eqId} deleted`); close(); }} />}
+      {modal?.kind === 'refill' && <SendRefill prefId={modal.eq?.eqId} onClose={close} onDone={(m) => { close(); changed(m); }} />}
+      {modal?.kind === 'install' && <InstallSpare spare={modal.eq} onClose={close} onDone={(m) => { close(); changed(m); }} />}
+      {modal?.kind === 'back' && <BackFromRefill eq={modal.eq} onClose={close} onDone={(m) => { close(); changed(m); }} />}
+      {modal?.kind === 'interval' && <BulkInterval list={list || []} filterText={[shop || 'all shops', type || 'all types', alloc ? ALLOC[alloc] : ''].filter(Boolean).join(', ')} onClose={close} onDone={(m) => { close(); changed(m); }} />}
+      {modal?.kind === 'import' && <BulkImport onClose={close} onDone={(m) => { close(); api.get('/masters').then((r) => setMasters(r.data)); changed(m); }} />}
+    </div>
+  );
+}
+
+/* ---------- dropdown with 3-dot Add / Edit / Delete ---------- */
+function MasterSelect({ kind, label, value, onChange, options, shop, setMasters }) {
+  const [edit, setEdit] = useState(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const lower = label.toLowerCase();
+  function pick(mode) {
+    setErr('');
+    if (kind === 'location' && !shop) return setEdit({ mode: 'msg', text: 'Select shop first.' });
+    if (mode !== 'add' && !value) return setEdit({ mode: 'msg', text: `Select a ${lower} in the dropdown first.` });
+    setEdit({ mode, text: mode === 'edit' ? value : '' });
+  }
+  async function save() {
+    setBusy(true); setErr('');
+    try {
+      let r;
+      if (edit.mode === 'add') r = await api.post(`/masters/${kind}`, { value: edit.text, shop });
+      else if (edit.mode === 'edit') r = await api.put(`/masters/${kind}`, { old: value, value: edit.text, shop });
+      else r = await api.delete(`/masters/${kind}`, { params: { value, shop } });
+      setMasters(r.data); onChange(edit.mode === 'del' ? '' : edit.text.trim()); setEdit(null);
+    } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+  }
+  return (
+    <div>
+      <label htmlFor={`m-${kind}`}>{label}</label>
+      <div className="sel">
+        <select id={`m-${kind}`} value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">Select {lower}</option>{options.map((o) => <option key={o}>{o}</option>)}
+        </select>
+        <Dots label={`${label} options`} items={[['add', 'Add new'], ['edit', 'Edit selected'], ['del', 'Delete selected', true]]} onPick={pick} />
+      </div>
+      {edit && (
+        <div className="inl">
+          {edit.mode === 'msg' ? <><span className="err">{edit.text}</span> <button type="button" className="btn sm" onClick={() => setEdit(null)}>OK</button></>
+            : edit.mode === 'del' ? <>Delete {lower} “<b>{value}</b>”?<div className="row" style={{ marginTop: 8 }}><button type="button" className="btn sm" onClick={() => setEdit(null)}>Cancel</button><button type="button" className="btn sm p" onClick={save} disabled={busy}>Delete</button></div></>
+              : <div className="row">
+                <input autoFocus value={edit.text} onChange={(e) => setEdit({ ...edit, text: e.target.value })} placeholder={`${edit.mode === 'add' ? 'New' : 'Rename'} ${lower}${kind === 'location' ? ' (e.g. Pillar P-4)' : ''}`} style={{ flex: 1 }} />
+                <button type="button" className="btn sm" onClick={() => setEdit(null)}>Cancel</button>
+                <button type="button" className="btn sm p" onClick={save} disabled={busy}>Save</button>
+              </div>}
+          {err && <div className="err" style={{ minHeight: 0 }}>{err}</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DueBlock({ k, label, f, setF }) {
+  const lw = label === 'HPT' ? 'HPT' : label.toLowerCase();
+  const next = nextDueYmd(f[k + 'Done'], f[k + 'Int'], f[k + 'Custom']);
+  const set = (key) => (e) => setF({ ...f, [key]: e.target.value });
+  return (
+    <div className="inl" style={{ marginTop: 14 }}>
+      <b>{label}</b>
+      <div className="f2">
+        <div><label htmlFor={k + 'Done'}>Last {lw} date</label><input type="date" id={k + 'Done'} value={f[k + 'Done']} onChange={set(k + 'Done')} /></div>
+        <div><label htmlFor={k + 'Int'}>Next {lw} after</label>
+          <select id={k + 'Int'} value={f[k + 'Int']} onChange={set(k + 'Int')}>{INTERVALS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+        {f[k + 'Int'] === 'custom' && <div><label htmlFor={k + 'Custom'}>Next {lw} date</label><input type="date" id={k + 'Custom'} value={f[k + 'Custom']} onChange={set(k + 'Custom')} /></div>}
+      </div>
+      <p className="sm" style={{ margin: '8px 0 0' }}>{next ? <>Next {lw} due: <b>{fd(next)}</b> ({daysUntil(next) < 0 ? <span style={{ color: '#ff8a80' }}>overdue {-daysUntil(next)} days</span> : `in ${daysUntil(next)} days`})</> : <span className="mut">Enter the last date and choose the interval to get the next due date.</span>}</p>
+    </div>
+  );
+}
+
+function EqForm({ eq, masters, setMasters, onClose, onSaved }) {
+  const [f, setF] = useState({
+    type: eq?.type || '', cap: eq?.cap || '', alloc: eq?.alloc || 'use', shop: eq?.shop || '', location: eq?.location || '',
+    refillDone: eq?.refillDone || '', refillInt: eq?.refillInt || '', refillCustom: eq?.refillCustom || '',
+    hptDone: eq?.hptDone || '', hptInt: eq?.hptInt || '', hptCustom: eq?.hptCustom || '',
+  });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const locs = masters.locations.filter((l) => l.shop === f.shop).map((l) => l.name);
+  const setAlloc = (a) => {
+    const spareStore = a === 'spare' && masters.locations.some((l) => l.shop === 'Stores' && l.name === 'Fire spare rack');
+    setF({ ...f, alloc: a, ...(spareStore ? { shop: 'Stores', location: 'Fire spare rack' } : {}) });
+  };
+  async function submit(e) {
+    e.preventDefault();
+    if (!f.type || !f.cap || !f.shop || !f.location) return setErr('Select type, capacity, shop and location (use ⋮ → Add new if missing).');
+    setBusy(true); setErr('');
+    try {
+      const r = eq ? await api.put('/equipment', { id: eq.eqId, ...f }) : await api.post('/equipment', f);
+      onSaved(r.data, !eq);
+    } catch (ex) { setErr(errMsg(ex)); } finally { setBusy(false); }
+  }
+  return (
+    <Modal onClose={onClose} wide>
+      <h2>{eq ? `Edit ${eq.eqId}` : 'Register new equipment'}</h2>
+      {!eq && <p className="mut sm" style={{ margin: 0 }}>ID & QR are generated in the plant format (e.g. AMB/U1/ABC/10/121). The check timer starts today.</p>}
+      <form onSubmit={submit}>
+        <div className="f2">
+          <MasterSelect kind="type" label="Type" value={f.type} onChange={(v) => setF({ ...f, type: v })} options={masters.types} setMasters={setMasters} />
+          <MasterSelect kind="cap" label="Capacity" value={f.cap} onChange={(v) => setF({ ...f, cap: v })} options={masters.caps} setMasters={setMasters} />
+        </div>
+        <label htmlFor="alloc">Allocation</label>
+        <select id="alloc" value={f.alloc} onChange={(e) => setAlloc(e.target.value)}>
+          <option value="use">In use — fixed at a location</option>
+          <option value="spare">Spare — kept in store for replacement</option>
+          {eq?.alloc === 'refill' && <option value="refill">Sent for refill</option>}
+        </select>
+        <MasterSelect kind="shop" label="Shop" value={f.shop} onChange={(v) => setF({ ...f, shop: v, location: '' })} options={masters.shops} setMasters={setMasters} />
+        <MasterSelect kind="location" label="Exact location" value={f.location} onChange={(v) => setF({ ...f, location: v })} options={locs} shop={f.shop} setMasters={setMasters} />
+        <p className="mut sm" style={{ margin: '8px 0 0' }}>{f.alloc === 'spare' ? 'Spare: choose the store where it is kept, e.g. Stores → Fire spare rack.' : 'In use: choose the exact place where it is installed.'}</p>
+        <DueBlock k="refill" label="Refill" f={f} setF={setF} />
+        <DueBlock k="hpt" label="HPT" f={f} setF={setF} />
+        <div className="err">{err}</div>
+        <div className="row" style={{ justifyContent: 'flex-end' }}>
+          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn p" disabled={busy}>{eq ? 'Save changes' : 'Register & generate QR'}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function QrModal({ eq, onClose, onReprint }) {
+  return (
+    <Modal onClose={onClose}>
+      <h2>QR tag · {eq.eqId}</h2>
+      <div style={{ display: 'grid', placeItems: 'center', margin: '10px 0' }}>
+        <div className="label print-area">
+          <h3>FIRE SAFETY EQUIPMENT</h3>
+          <div style={{ display: 'flex', justifyContent: 'center', margin: '6px 0' }}><QrImage eqId={eq.eqId} size={170} /></div>
+          <div className="id">{eq.eqId}</div>
+          <div style={{ fontSize: 13 }}>{eq.type} {eq.cap}</div>
+          <div style={{ fontSize: 12, color: '#555' }}>{eq.shop} — {eq.location}</div>
+          <div style={{ fontSize: 11, marginTop: 6, color: '#777' }}>Scan to inspect · Amber {eq.plant}</div>
+        </div>
+      </div>
+      <p className="mut sm">Printed {eq.prints || 0} time{eq.prints === 1 ? '' : 's'}. The first print is free; any further print is a reprint and needs a reason.</p>
+      <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <button className="btn" onClick={onClose}>Close</button>
+        <button className="btn" onClick={onReprint}>Reprint…</button>
+        {(eq.prints || 0) <= 1 && <button className="btn p" onClick={() => window.print()}>Print label</button>}
+      </div>
+    </Modal>
+  );
+}
+
+function Reprint({ eq, onClose, onDone }) {
+  const [reason, setReason] = useState('');
+  const [remarks, setRemarks] = useState('');
+  const [err, setErr] = useState('');
+  async function submit(e) {
+    e.preventDefault();
+    if (!reason) return setErr('Select a reason.');
+    if (reason === 'Other' && !remarks.trim()) return setErr('Write the reason in remarks.');
+    try { const r = await api.post('/equipment/reprint', { id: eq.eqId, reason, remarks }); onDone(r.data); setTimeout(() => window.print(), 300); } catch (ex) { setErr(errMsg(ex)); }
+  }
+  return (
+    <Modal onClose={onClose}>
+      <h2>Reprint QR · {eq.eqId}</h2>
+      <p className="mut sm">Reason is required. Every reprint is logged with your name and time.</p>
+      <form onSubmit={submit}>
+        <label htmlFor="rw">Reason</label>
+        <select id="rw" value={reason} onChange={(e) => setReason(e.target.value)}><option value="">Select reason</option>{REASONS.map((r) => <option key={r}>{r}</option>)}</select>
+        <label htmlFor="rt">Remarks</label>
+        <textarea id="rt" rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} />
+        <div className="err">{err}</div>
+        <div className="row" style={{ justifyContent: 'flex-end' }}><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn p">Log reprint & print</button></div>
+      </form>
+    </Modal>
+  );
+}
+
+function DeleteEq({ eq, onClose, onDone }) {
+  const [err, setErr] = useState('');
+  return (
+    <Modal onClose={onClose}>
+      <h2>Delete {eq.eqId}?</h2>
+      <p className="mut">Removes the equipment and its QR from the register. Inspection history is kept for audit.</p>
+      <div className="err">{err}</div>
+      <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn p" onClick={async () => { try { await api.delete('/equipment', { params: { id: eq.eqId } }); onDone(); } catch (e) { setErr(errMsg(e)); } }}>Delete</button>
+      </div>
+    </Modal>
+  );
+}
+
+function BulkInterval({ list, filterText, onClose, onDone }) {
+  const [kind, setKind] = useState('refill');
+  const [interval, setIv] = useState('1y');
+  const [lastDate, setLastDate] = useState('');
+  const [err, setErr] = useState('');
+  async function submit(e) {
+    e.preventDefault();
+    try {
+      const r = await api.post('/equipment/bulk-interval', { ids: list.map((x) => x.eqId), kind, interval, lastDate: lastDate || undefined });
+      onDone(`${kind === 'hpt' ? 'HPT' : 'Refill'} interval set for ${r.data.updated} items${r.data.skipped ? `, ${r.data.skipped} skipped (no last date)` : ''}`);
+    } catch (ex) { setErr(errMsg(ex)); }
+  }
+  return (
+    <Modal onClose={onClose}>
+      <h2>Set refill / HPT interval</h2>
+      <p className="mut sm">Applies to the <b>{list.length}</b> items in the current filter ({filterText}). Next due date = last date + interval.</p>
+      <form onSubmit={submit}>
+        <div className="f2">
+          <div><label htmlFor="bk">For</label><select id="bk" value={kind} onChange={(e) => setKind(e.target.value)}><option value="refill">Refill</option><option value="hpt">HPT</option></select></div>
+          <div><label htmlFor="bi">Interval</label><select id="bi" value={interval} onChange={(e) => setIv(e.target.value)}>{INTERVALS.filter(([v]) => v && v !== 'custom').map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+          <div><label htmlFor="bd">Last date (only for items without one — optional)</label><input type="date" id="bd" value={lastDate} onChange={(e) => setLastDate(e.target.value)} /></div>
+        </div>
+        <div className="err">{err}</div>
+        <div className="row" style={{ justifyContent: 'flex-end' }}><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn p">Apply to {list.length} items</button></div>
+      </form>
+    </Modal>
+  );
+}
+
+function BulkImport({ onClose, onDone }) {
+  const [text, setText] = useState('');
+  const [fileName, setFileName] = useState('');
+  const [parsed, setParsed] = useState(null);
+  const [update, setUpdate] = useState(true);
+  const [overwrite, setOverwrite] = useState(false);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [ids, setIds] = useState(new Set());
+  useEffect(() => { api.get('/equipment').then((r) => setIds(new Set(r.data.items.map((x) => x.eqId)))).catch(() => {}); }, []);
+
+  function preview(grid) {
+    setErr('');
+    const p = mapRows(grid || [], ids);
+    if (p.err) { setParsed(null); return setErr(p.err); }
+    setParsed(p);
+  }
+  async function onFile(e) {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    setFileName(f.name);
+    try {
+      if (/\.xlsx$/i.test(f.name)) preview(await readSheet(f));
+      else if (/\.xls$/i.test(f.name)) setErr('Old .xls format — open it in Excel and “Save As” .xlsx or CSV, or paste the rows below.');
+      else preview(splitText(await f.text()));
+    } catch { setErr('Could not read this file.'); }
+  }
+  async function copyHeader() {
+    try { await navigator.clipboard.writeText(IMPORT_HEADER.join('\t')); setErr(''); alert('Header copied — paste it in row 1 of a new Excel sheet.'); } catch { setErr('Header: ' + IMPORT_HEADER.join(', ')); }
+  }
+  const R = parsed?.rows || [];
+  const bad = R.filter((r) => r.errs.length), nw = R.filter((r) => !r.errs.length && !r.exists), ex = R.filter((r) => !r.errs.length && r.exists);
+  const count = nw.length + (update ? ex.length : 0);
+  const units = [...new Set(R.map((r) => r.unit).filter(Boolean))];
+
+  async function go() {
+    setBusy(true); setErr('');
+    try {
+      const rows = R.filter((r) => !r.errs.length && (!r.exists || update)).map(({ id, location, shop, type, cap, insp, refill, hpt }) => ({ id, location, shop, type, cap, insp, refill, hpt }));
+      const r = await api.post('/equipment/import', { rows, update, overwriteLocation: overwrite });
+      onDone(`Import done — ${r.data.added} added, ${r.data.updated} updated${r.data.errors.length ? `, ${r.data.errors.length} errors` : ''}`);
+    } catch (e2) { setErr(errMsg(e2)); } finally { setBusy(false); }
+  }
+
+  return (
+    <Modal onClose={onClose} wide>
+      <h2>⬆ Bulk import extinguishers</h2>
+      <p className="mut sm">Same columns as the plant sheet: <b>{IMPORT_HEADER.slice(0, 8).join(' · ')}</b>. Optional: <b>HPT Done Date</b>, <b>Shop</b> (if missing, guessed from the location — editable later). Existing FE S.No. are updated, new ones added. Rows without FE S.No. get a new ID.</p>
+      <div className="row">
+        <label className="btn" style={{ display: 'inline-flex', alignItems: 'center', margin: 0, color: 'var(--ink)' }}>📄 Upload Excel (.xlsx) / CSV<input type="file" accept=".xlsx,.xls,.csv,.txt" onChange={onFile} style={{ display: 'none' }} /></label>
+        <button type="button" className="btn" onClick={copyHeader}>Copy template header</button>
+        <span className="mut sm">{fileName}</span>
+      </div>
+      <label htmlFor="impText">…or paste rows from Excel (include the header row)</label>
+      <textarea id="impText" rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder={IMPORT_HEADER.slice(0, 8).join('\t')} />
+      <div className="row" style={{ marginTop: 10 }}>
+        <button type="button" className="btn" onClick={() => preview(splitText(text))}>Preview</button>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: 0 }}><input type="checkbox" checked={update} onChange={(e) => setUpdate(e.target.checked)} style={{ width: 'auto' }} />Update existing IDs (dates, type, capacity)</label>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: 0 }}><input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} style={{ width: 'auto' }} />Also overwrite location / shop</label>
+      </div>
+      {parsed && (<>
+        <div className="inl" style={{ marginTop: 12 }}>
+          <b>{R.length} rows read</b> · <Tag tone="ok">{nw.length} new</Tag> <Tag tone="new">{ex.length} existing ({update ? (overwrite ? 'update dates + location' : 'update dates only — locations kept') : 'will skip'})</Tag> {bad.length > 0 && <Tag tone="ng">{bad.length} with errors (skipped)</Tag>}
+          {units.length > 0 && <div className="mut sm" style={{ marginTop: 6 }}>Unit in file: {units.join(', ')} — rows go into your plant.</div>}
+        </div>
+        <div className="scroll" style={{ maxHeight: 260, marginTop: 10 }}>
+          <table>
+            <thead><tr><th>Row</th><th>FE S.No.</th><th>Location</th><th>Shop</th><th>Type</th><th>Cap.</th><th>Last insp.</th><th>Refill</th><th>Status</th></tr></thead>
+            <tbody>{R.slice(0, 300).map((r) => (
+              <tr key={r.line}><td>{r.line}</td><td>{r.id || '(new ID)'}</td><td>{r.location}</td><td>{r.shop}</td><td>{r.type}</td><td>{r.cap}</td><td>{fd(r.insp)}</td><td>{fd(r.refill)}</td>
+                <td>{r.errs.length ? <Tag tone="ng">{r.errs.join(', ')}</Tag> : r.exists ? <Tag tone="new">{update ? 'Update' : 'Skip'}</Tag> : <Tag tone="ok">New</Tag>} {r.warn && <Tag tone="due">{r.warn}</Tag>}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </>)}
+      <div className="err">{err}</div>
+      <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <button className="btn" onClick={onClose}>Cancel</button>
+        {parsed && count > 0 && <button className="btn p" onClick={go} disabled={busy}>{busy ? 'Importing…' : `Import ${count} rows`}</button>}
+      </div>
+    </Modal>
+  );
+}
