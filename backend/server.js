@@ -10,15 +10,20 @@ for (const k of ['MONGO_URI', 'JWT_SECRET']) {
 }
 
 const app = express();
-const allowed = (process.env.FRONTEND_URL || '').split(',').map((s) => s.trim()).filter(Boolean)
-  .concat(['http://localhost:5173']);
-app.use(cors({ origin: allowed }));
+// FRONTEND_URL: one or more site links, comma separated. "*" allows any site.
+// Trailing "/" and capital letters are ignored so small typos don't block the app.
+const norm = (u) => String(u || '').trim().replace(/\/+$/, '').toLowerCase();
+const allowed = (process.env.FRONTEND_URL || '').split(',').map(norm).filter(Boolean).concat(['http://localhost:5173']);
+app.use(cors({
+  origin: (origin, cb) => cb(null, !origin || allowed.includes('*') || allowed.includes(norm(origin))),
+}));
 app.use(express.json({ limit: '8mb' })); // photos + bulk import
 
 app.get('/', (req, res) => res.send('Fire Extinguisher QR Tracking API is running'));
 app.get('/api/health', (req, res) => res.json({ ok: true, db: mongoose.connection.readyState === 1, time: new Date() }));
 
-// Called once a day by cron-job.org: GET /api/cron/daily?key=CRON_SECRET
+// Overdue check, called by cron-job.org: GET /api/cron/daily?key=CRON_SECRET
+// Mails only items that NEWLY became overdue (red / refill / HPT); nothing new = no mail.
 app.get('/api/cron/daily', async (req, res) => {
   if (!process.env.CRON_SECRET || req.query.key !== process.env.CRON_SECRET) return res.status(403).json({ message: 'Forbidden' });
   res.json({ ok: true, result: await runDailyAlerts() });
