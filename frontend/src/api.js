@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const api = axios.create({ baseURL: (import.meta.env.VITE_API_URL || 'http://localhost:5000').trim().replace(/\/+$/, '').replace(/\/api$/, '') + '/api', timeout: 60000 });
+const api = axios.create({ baseURL: (import.meta.env.VITE_API_URL || (location.hostname === 'localhost' ? 'http://localhost:5000' : 'https://fire-qr-tracking.onrender.com')).trim().replace(/\/+$/, '').replace(/\/api$/, '') + '/api', timeout: 60000 });
 
 api.interceptors.request.use((cfg) => {
   const t = localStorage.getItem('fq_token');
