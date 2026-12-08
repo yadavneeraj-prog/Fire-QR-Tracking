@@ -10,13 +10,9 @@ for (const k of ['MONGO_URI', 'JWT_SECRET']) {
 }
 
 const app = express();
-// FRONTEND_URL: one or more site links, comma separated. "*" allows any site.
-// Trailing "/" and capital letters are ignored so small typos don't block the app.
-const norm = (u) => String(u || '').trim().replace(/\/+$/, '').toLowerCase();
-const allowed = (process.env.FRONTEND_URL || '').split(',').map(norm).filter(Boolean).concat(['http://localhost:5173']);
-app.use(cors({
-  origin: (origin, cb) => cb(null, !origin || allowed.includes('*') || allowed.includes(norm(origin))),
-}));
+// The app logs in with a token in the request header (no cookies), so any site may call the API.
+// The data is still protected by login. FRONTEND_URL is only used for password-reset links.
+app.use(cors());
 app.use(express.json({ limit: '8mb' })); // photos + bulk import
 
 app.get('/', (req, res) => res.send('Fire Extinguisher QR Tracking API is running'));
