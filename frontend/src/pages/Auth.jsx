@@ -5,14 +5,31 @@ import { Logo, PwInput } from '../components/ui';
 export default function Auth({ onLogin }) {
   const resetToken = new URLSearchParams(window.location.search).get('reset');
   const [view, setView] = useState(resetToken ? 'reset' : 'login');
-  const [plants, setPlants] = useState([]);
+  const FALLBACK = ['Jhajjar Plant-1', 'Jhajjar Plant-2', 'Kasna (Greater Noida)', 'Dehradun', 'Rajpura', 'Sri City', 'Supa', 'Pune'];
+  const [plants, setPlants] = useState(FALLBACK);
+  const [server, setServer] = useState('checking'); // checking | ok | down
+  const [newPlant, setNewPlant] = useState(false);
   const [f, setF] = useState({ name: '', email: '', plant: '', password: '', password2: '' });
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: typeof v === 'string' ? v : v.target.value }));
 
-  useEffect(() => { api.get('/auth/plants').then((r) => setPlants(r.data)).catch(() => {}); }, []);
+  // Render free plan sleeps - the first call can take up to a minute, so retry a few times.
+  useEffect(() => {
+    let stop = false;
+    (async () => {
+      for (let i = 0; i < 4 && !stop; i++) {
+        try {
+          const r = await api.get('/auth/plants');
+          if (!stop) { setPlants([...new Set([...FALLBACK, ...r.data])]); setServer('ok'); }
+          return;
+        } catch { await new Promise((res) => setTimeout(res, 5000)); }
+      }
+      if (!stop) setServer('down');
+    })();
+    return () => { stop = true; };
+  }, []);
   const go = (v) => { setView(v); setErr(''); setOk(''); };
 
   async function submit(e) {
@@ -62,15 +79,27 @@ export default function Auth({ onLogin }) {
           {view === 'signup' && <>
             {back}
             <h1>Create Account</h1>
+            {server === 'checking' && <p className="mut sm">Connecting to server… (first open can take up to 1 minute)</p>}
+            {server === 'down' && <p className="err">Cannot reach the server. Check VITE_API_URL in Netlify and FRONTEND_URL in Render.</p>}
             <label htmlFor="name">Full Name</label>
             <input id="name" value={f.name} onChange={set('name')} required />
             <label htmlFor="email">Email</label>
             <input id="email" type="email" value={f.email} onChange={set('email')} required />
             <label htmlFor="plant">Plant</label>
-            <select id="plant" value={f.plant} onChange={set('plant')} required>
-              <option value="">Select your plant</option>
-              {plants.map((p) => <option key={p}>{p}</option>)}
-            </select>
+            {!newPlant ? (
+              <select id="plant" value={f.plant} onChange={(e) => {
+                if (e.target.value === '__new') { setNewPlant(true); set('plant')(''); } else set('plant')(e);
+              }} required>
+                <option value="">Select your plant</option>
+                {plants.map((p) => <option key={p}>{p}</option>)}
+                <option value="__new">+ Add new plant…</option>
+              </select>
+            ) : (
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input id="plant" placeholder="Type new plant name" value={f.plant} onChange={set('plant')} maxLength={60} required style={{ flex: 1 }} />
+                <button type="button" className="btn" onClick={() => { setNewPlant(false); set('plant')(''); }}>List</button>
+              </div>
+            )}
             <label htmlFor="pass">Password</label>
             <PwInput id="pass" value={f.password} onChange={set('password')} autoComplete="new-password" />
             <label htmlFor="pass2">Confirm Password</label>
