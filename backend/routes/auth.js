@@ -2,7 +2,7 @@ const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const { User } = require('../models');
+const { User, Plant } = require('../models');
 const { PLANTS } = require('../config/plants');
 const { sendMail } = require('../utils/mailer');
 const auth = require('../middleware/auth');
@@ -12,15 +12,22 @@ const sign = (u) => jwt.sign({ id: String(u._id) }, process.env.JWT_SECRET, { ex
 const pub = (u) => ({ id: String(u._id), name: u.name, email: u.email, plant: u.plant });
 const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
-router.get('/plants', (req, res) => res.json(PLANTS));
+// Built-in plants + any plant added from the signup page
+const cleanPlant = (p) => String(p || '').replace(/\s+/g, ' ').trim();
+async function allPlants() {
+  const extra = (await Plant.find({}, { name: 1 }).lean()).map((p) => p.name);
+  return [...new Set([...PLANTS, ...extra].filter(Boolean))];
+}
+router.get('/plants', async (req, res) => res.json(await allPlants()));
 
 router.post('/signup', async (req, res) => {
   const name = String(req.body.name || '').trim();
   const email = String(req.body.email || '').trim().toLowerCase();
-  const plant = String(req.body.plant || '');
+  const plant = cleanPlant(req.body.plant);
   const password = String(req.body.password || '');
   if (!name || !emailOk(email)) return res.status(400).json({ message: 'Enter a valid name and email.' });
-  if (!PLANTS.includes(plant)) return res.status(400).json({ message: 'Please select your plant.' });
+  if (!plant) return res.status(400).json({ message: 'Please select your plant.' });
+  if (plant.length > 60 || !/^[\w .,()&\-]+$/.test(plant)) return res.status(400).json({ message: 'Plant name: max 60 characters, letters / numbers / - ( ) & only.' });
   if (password.length < 6) return res.status(400).json({ message: 'Password must be at least 6 characters.' });
   if (await User.exists({ email })) return res.status(409).json({ message: 'This email is already registered. Please sign in instead.' });
   const user = await User.create({ name, email, plant, passwordHash: await bcrypt.hash(password, 10) });
