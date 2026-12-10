@@ -19,6 +19,7 @@ const PlantSchema = new Schema({
   types: [String],
   caps: [String],
   locations: [{ _id: false, shop: String, name: String }],
+  cleanedV2: { type: Boolean, default: false },              // starter lists removed once (v2)
   settings: {
     yellowAfter: { type: Number, default: 5 },   // green up to this day
     redAt: { type: Number, default: 10 },        // red + mail from this day
@@ -94,6 +95,7 @@ const MailLogSchema = new Schema({
   plant: { type: String, index: true },
   type: String,
   key: String,
+  items: [String],                                          // per-item alert keys already mailed
   to: [String],
   subject: String,
   body: String,
@@ -102,6 +104,7 @@ const MailLogSchema = new Schema({
   at: { type: Date, default: Date.now },
 });
 MailLogSchema.index({ plant: 1, key: 1 });
+MailLogSchema.index({ plant: 1, items: 1 });
 
 module.exports = {
   User: mongoose.model('User', UserSchema),
