@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { readSheet } from 'read-excel-file/browser';
 import api, { errMsg } from '../api';
 import { AllocTag, Dots, Due, Modal, QrImage, Tag, Timer } from '../components/ui';
-import { ALLOC, INTERVALS, IMPORT_HEADER, daysUntil, fd, mapRows, nextDueYmd, splitText } from '../utils';
+import { ALLOC, INTERVALS, IMPORT_HEADER, qrLink, daysUntil, fd, mapRows, nextDueYmd, splitText } from '../utils';
 import { SendRefill, InstallSpare, BackFromRefill } from './Moves';
 
 const REASONS = ['Tag damaged', 'Tag faded / unreadable', 'Tag lost', 'Equipment relocated', 'Other'];
@@ -47,6 +48,7 @@ export default function Equipment({ masters, setMasters, onOpen, onHistory, noti
         <span className="mut sm" style={{ marginLeft: 'auto' }}>{list ? `${list.length} of ${total} items` : ''}</span>
         <button className="btn" onClick={() => setModal({ kind: 'refill' })}>🧯 Send for refill</button>
         <button className="btn" onClick={() => setModal({ kind: 'import' })}>⬆ Bulk import</button>
+        {list?.some((e) => !e.prints) && <button className="btn" onClick={() => { setSel(new Set(list.filter((e) => !e.prints).map((e) => e.eqId))); setModal({ kind: 'bprint' }); }}>🖨 Print new QRs ({list.filter((e) => !e.prints).length})</button>}
         <button className="btn" onClick={() => setModal({ kind: 'interval' })} disabled={!list?.length}>Set refill / HPT interval</button>
         <button className="btn" onClick={() => setModal({ kind: 'typeiv' })}>Defaults by type</button>
         <button className="btn p" onClick={() => setModal({ kind: 'form' })}>+ Register (manual)</button>
@@ -55,7 +57,8 @@ export default function Equipment({ masters, setMasters, onOpen, onHistory, noti
       {sel.size > 0 && (
         <div className="row warnbox" style={{ alignItems: 'center' }}>
           <b>{sel.size} selected</b>
-          <button className="btn p" onClick={() => setModal({ kind: 'bcheck' })}>✓ Mark checked (OK)</button>
+          <button className="btn p" onClick={() => setModal({ kind: 'bprint' })}>🖨 Print QR labels</button>
+          <button className="btn" onClick={() => setModal({ kind: 'bcheck' })}>✓ Mark checked (OK)</button>
           <button className="btn" onClick={() => setModal({ kind: 'bdel' })}>🗑 Delete selected</button>
           <button className="btn" onClick={() => setSel(new Set())}>Clear selection</button>
         </div>
@@ -106,6 +109,7 @@ export default function Equipment({ masters, setMasters, onOpen, onHistory, noti
       {modal?.kind === 'install' && <InstallSpare spare={modal.eq} onClose={close} onDone={(m) => { close(); changed(m); }} />}
       {modal?.kind === 'back' && <BackFromRefill eq={modal.eq} onClose={close} onDone={(m) => { close(); changed(m); }} />}
       {modal?.kind === 'interval' && <BulkInterval list={list || []} filterText={[shop || 'all shops', type || 'all types', alloc ? ALLOC[alloc] : ''].filter(Boolean).join(', ')} onClose={close} onDone={(m) => { close(); changed(m); }} />}
+      {modal?.kind === 'bprint' && <BulkPrint items={(list || []).filter((e) => sel.has(e.eqId))} onClose={close} onDone={(m) => { close(); setSel(new Set()); changed(m); }} />}
       {modal?.kind === 'bcheck' && <BulkCheck ids={[...sel]} onClose={close} onDone={(m) => { close(); setSel(new Set()); changed(m); }} />}
       {modal?.kind === 'bdel' && <BulkDelete ids={[...sel]} onClose={close} onDone={(m) => { close(); setSel(new Set()); changed(m); }} />}
       {modal?.kind === 'typeiv' && <TypeIntervals onClose={close} onDone={(m) => { close(); changed(m); }} />}
@@ -237,6 +241,7 @@ function QrModal({ eq, onClose, onReprint }) {
       <h2>QR tag · {eq.eqId}</h2>
       <div style={{ display: 'grid', placeItems: 'center', margin: '10px 0' }}>
         <div className="label print-area">
+          <img className="lblogo" src="/amber-logo.png" alt="Amber" />
           <h3>FIRE SAFETY EQUIPMENT</h3>
           <div style={{ display: 'flex', justifyContent: 'center', margin: '6px 0' }}><QrImage eqId={eq.eqId} size={170} /></div>
           <div className="id">{eq.eqId}</div>
@@ -291,6 +296,73 @@ function DeleteEq({ eq, onClose, onDone }) {
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         <button className="btn" onClick={onClose}>Cancel</button>
         <button className="btn p" onClick={async () => { try { await api.delete('/equipment', { params: { id: eq.eqId } }); onDone(); } catch (e) { setErr(errMsg(e)); } }}>Delete</button>
+      </div>
+    </Modal>
+  );
+}
+
+/* ---------- bulk QR labels: A4 sheet, 3 x 4 labels per page ---------- */
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function printLabels(items) {
+  const qrs = await Promise.all(items.map((e) => QRCode.toDataURL(qrLink(e.eqId), { errorCorrectionLevel: 'M', margin: 1, scale: 8 })));
+  const logo = `${window.location.origin}/amber-logo.png`;
+  const cells = items.map((e, i) => `<div class="lb"><img class="logo" src="${logo}" alt="Amber"><h3>FIRE SAFETY EQUIPMENT</h3><img src="${qrs[i]}"><div class="id">${esc(e.eqId)}</div><div class="t">${esc(e.type)} ${esc(e.cap)}</div><div class="l">${esc(e.shop)} — ${esc(e.location)}</div><div class="f">Scan to inspect · Amber ${esc(e.plant)}</div></div>`).join('');
+  const html = `<!doctype html><html><head><title>QR labels</title><style>
+    @page{size:A4;margin:8mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#111}
+    .g{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
+    .lb{border:2px solid #d0211a;border-radius:3mm;padding:2.5mm;text-align:center;height:66mm;break-inside:avoid;page-break-inside:avoid;overflow:hidden}
+    h3{margin:0;color:#d0211a;font-size:9pt}img{width:34mm;height:34mm;display:block;margin:1mm auto;image-rendering:pixelated}img.logo{width:auto;height:7mm;margin:0 auto 1mm;image-rendering:auto}
+    .id{font-weight:700;font-size:10.5pt}.t{font-size:8.5pt}.l{font-size:7.5pt;color:#444;line-height:1.2;max-height:2.4em;overflow:hidden}.f{font-size:6.5pt;color:#777;margin-top:1mm}
+  </style></head><body><div class="g">${cells}</div></body></html>`;
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
+  // wait until the logo and all QR images are loaded
+  await Promise.all([...f.contentDocument.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
+  await new Promise((r) => setTimeout(r, 200));
+  f.contentWindow.focus(); f.contentWindow.print();
+  setTimeout(() => f.remove(), 60000);
+}
+
+function BulkPrint({ items, onClose, onDone }) {
+  const fresh = items.filter((e) => !e.prints), done = items.filter((e) => e.prints);
+  const [onlyNew, setOnlyNew] = useState(fresh.length > 0);
+  const [reason, setReason] = useState('');
+  const [remarks, setRemarks] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const pick = onlyNew ? fresh : items;
+  const needReason = !onlyNew && done.length > 0;
+  async function go() {
+    if (needReason && !reason) return setErr('Select a reprint reason.');
+    if (needReason && reason === 'Other' && !remarks.trim()) return setErr('Write the reason in remarks.');
+    setBusy(true); setErr('');
+    try {
+      const r = await api.post('/equipment/bulk-print', { ids: pick.map((e) => e.eqId), reason, remarks });
+      await printLabels(r.data.items);
+      onDone(`${r.data.printed} QR labels sent to print${r.data.reprinted ? ` (${r.data.reprinted} reprints logged)` : ''}`);
+    } catch (e) { setErr(errMsg(e)); setBusy(false); }
+  }
+  return (
+    <Modal onClose={onClose}>
+      <h2>Print QR labels</h2>
+      <p className="mut sm">A4 sheet, 12 labels per page (3 × 4), same design as the single label. Use “Actual size / 100%” in the print dialog.</p>
+      <p><Tag tone="ok">{fresh.length} never printed</Tag> {done.length > 0 && <Tag tone="due">{done.length} already printed</Tag>}</p>
+      {fresh.length > 0 && done.length > 0 && (
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="checkbox" checked={onlyNew} onChange={(e) => setOnlyNew(e.target.checked)} style={{ width: 18, height: 18 }} /> Print only the {fresh.length} never-printed labels
+        </label>
+      )}
+      {needReason && <>
+        <label htmlFor="bpr">Reprint reason for the {done.length} already printed (logged)</label>
+        <select id="bpr" value={reason} onChange={(e) => setReason(e.target.value)}><option value="">Select reason</option>{REASONS.map((r) => <option key={r}>{r}</option>)}</select>
+        {reason === 'Other' && <><label htmlFor="bpm">Remarks</label><input id="bpm" value={remarks} onChange={(e) => setRemarks(e.target.value)} /></>}
+      </>}
+      <div className="err">{err}</div>
+      <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn p" disabled={busy || !pick.length} onClick={go}>{busy ? 'Preparing…' : `Print ${pick.length} label${pick.length === 1 ? '' : 's'}`}</button>
       </div>
     </Modal>
   );
@@ -357,12 +429,12 @@ function TypeIntervals({ onClose, onDone }) {
   return (
     <Modal onClose={onClose} wide>
       <h2>Refill / HPT interval by type</h2>
-      <p className="mut sm">Used for every item that has no interval of its own: next date = last refill / HPT date + this interval. An interval set on an item (Edit, or “Set refill / HPT interval”) overrides this. Built-in: ABC 5 years, CO2 5 years, Foam 3 years.</p>
-      {!rows ? <p className="mut">Loading…</p> : !rows.length ? <p className="mut">No types yet. Add types first (Register → Type ⋮ Add, or Bulk import).</p> : (
+      <p className="mut sm">Used for every item that has no interval of its own: next date = last refill / HPT date + this interval. <b>ABC</b>, <b>CO2</b> and <b>Foam</b> rows cover every type with that word in its name (e.g. “Mechanical Foam 9L”, “AFFF”, “DCP”). A row for an exact type overrides its group, and an interval set on an item (Edit, or “Set refill / HPT interval”) overrides both. Built-in: ABC 5 years, CO2 5 years, Foam 3 years.</p>
+      {!rows ? <p className="mut">Loading…</p> : (
         <table className="stack">
           <thead><tr><th>Type</th><th>Refill every</th><th>HPT every</th></tr></thead>
           <tbody>{rows.map((r, i) => (
-            <tr key={r.type}><td data-l="Type"><b>{r.type}</b></td>
+            <tr key={r.type}><td data-l="Type"><b>{r.type}</b>{r.group && <span className="mut sm"> (all {r.type} types)</span>}</td>
               {['refill', 'hpt'].map((k) => (
                 <td key={k} data-l={k === 'hpt' ? 'HPT every' : 'Refill every'}>
                   <select value={r[k] || ''} onChange={(e) => upd(i, k, e.target.value)}>
@@ -447,13 +519,13 @@ function BulkImport({ onClose, onDone }) {
   }
   const R = parsed?.rows || [];
   const bad = R.filter((r) => r.errs.length), nw = R.filter((r) => !r.errs.length && !r.exists), ex = R.filter((r) => !r.errs.length && r.exists);
-  const count = nw.length + (update ? ex.length : 0);
+  const count = nw.length + ex.length;
   const units = [...new Set(R.map((r) => r.unit).filter(Boolean))];
 
   async function go() {
     setBusy(true); setErr('');
     try {
-      const rows = R.filter((r) => !r.errs.length && (!r.exists || update)).map(({ id, location, shop, type, cap, insp, refill, hpt }) => ({ id, location, shop, type, cap, insp, refill, hpt }));
+      const rows = R.filter((r) => !r.errs.length).map(({ id, location, shop, type, cap, insp, refill, hpt }) => ({ id, location, shop, type, cap, insp, refill, hpt }));
       const r = await api.post('/equipment/import', { rows, update, overwriteLocation: overwrite });
       onDone(`Import done — ${r.data.added} added, ${r.data.updated} updated${r.data.dated ? `, ${r.data.dated} got newer dates` : ''}${r.data.skipped ? `, ${r.data.skipped} unchanged` : ''}${r.data.errors.length ? `, ${r.data.errors.length} errors` : ''}`);
     } catch (e2) { setErr(errMsg(e2)); } finally { setBusy(false); }
@@ -485,7 +557,7 @@ function BulkImport({ onClose, onDone }) {
             <thead><tr><th>Row</th><th>FE S.No.</th><th>Location</th><th>Shop</th><th>Type</th><th>Cap.</th><th>Last insp.</th><th>Refill</th><th>Status</th></tr></thead>
             <tbody>{R.slice(0, 300).map((r) => (
               <tr key={r.line}><td>{r.line}</td><td>{r.id || '(new ID)'}</td><td>{r.location}</td><td>{r.shop}</td><td>{r.type}</td><td>{r.cap}</td><td>{fd(r.insp)}</td><td>{fd(r.refill)}</td>
-                <td>{r.errs.length ? <Tag tone="ng">{r.errs.join(', ')}</Tag> : r.exists ? <Tag tone="new">{update ? 'Update' : 'Skip'}</Tag> : <Tag tone="ok">New</Tag>} {r.warn && <Tag tone="due">{r.warn}</Tag>}</td></tr>
+                <td>{r.errs.length ? <Tag tone="ng">{r.errs.join(', ')}</Tag> : r.exists ? <Tag tone="new">{update ? 'Update' : 'Newer dates only'}</Tag> : <Tag tone="ok">New</Tag>} {r.warn && <Tag tone="due">{r.warn}</Tag>}</td></tr>
             ))}</tbody>
           </table>
         </div>
