@@ -65,7 +65,7 @@ export default function Auth({ onLogin }) {
   return (
     <section id="auth">
       <div className="card glass">
-        <Logo text={<>AMBER <span className="mut" style={{ fontWeight: 500 }}>Enterprises</span></>} />
+        <Logo text={<span className="mut" style={{ fontWeight: 500 }}>Enterprises India Ltd.</span>} />
         <form onSubmit={submit}>
           {view === 'login' && <>
             <h1>Fire Extinguisher Tracking</h1>
