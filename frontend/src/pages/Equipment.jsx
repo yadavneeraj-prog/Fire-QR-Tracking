@@ -334,13 +334,13 @@ function BulkDelete({ ids, onClose, onDone }) {
       <p className="mut sm">Removes them and their QR codes from the register. Inspection history is kept. This cannot be undone.</p>
       <p className="sm" style={{ maxHeight: 90, overflow: 'auto' }}>{ids.slice(0, 30).join(', ')}{ids.length > 30 ? ` … +${ids.length - 30} more` : ''}</p>
       <label htmlFor="bdc">Type <b>DELETE</b> to confirm</label>
-      <input id="bdc" value={txt} onChange={(e) => setTxt(e.target.value)} />
+      <input id="bdc" value={txt} onChange={(e) => setTxt(e.target.value)} autoCapitalize="characters" autoComplete="off" placeholder="DELETE" />
       <div className="err">{err}</div>
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         <button className="btn" onClick={onClose}>Cancel</button>
-        <button className="btn p" disabled={busy || txt !== 'DELETE'} onClick={async () => {
+        <button className="btn p" disabled={busy || txt.trim().toUpperCase() !== 'DELETE'} onClick={async () => {
           setBusy(true); setErr('');
-          try { const r = await api.post('/equipment/bulk-delete', { ids, confirm: txt }); onDone(`${r.data.deleted} items deleted`); }
+          try { const r = await api.post('/equipment/bulk-delete', { ids, confirm: txt.trim().toUpperCase() }); onDone(`${r.data.deleted} items deleted`); }
           catch (e) { setErr(errMsg(e)); setBusy(false); }
         }}>{busy ? 'Deleting…' : 'Delete'}</button>
       </div>
