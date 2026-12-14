@@ -1,80 +1,118 @@
-const { Equipment, Inspection } = require('../models');
-const { getPlant } = require('./plant');
-const { dayNum, dayStart, ymdNum, DAY } = require('./time');
+const mongoose = require('mongoose');
+const { Schema } = mongoose;
 
-/*
- * Inspection zones, counted in days from the latest of:
- *   QR generation (createdAt), return from refill (resetAt), last check.
- *   day 0..Y        green  - no notification
- *   day Y+1..R-1    yellow - in-app notification
- *   day R+          red    - pop-up + daily mail to Plant Head & EHS
- * Cylinders sent for refill are paused.
- */
-function computeStatus(eq, agg, set, now = new Date()) {
-  const Y = set.yellowAfter ?? 5, R = set.redAt ?? 10;
-  const last = agg && agg.last, first = agg && agg.first;
-  const base = [eq.createdAt, eq.resetAt, last && last.checkedAt].filter(Boolean).map((d) => new Date(d)).sort((a, b) => a - b).pop();
-  const age = dayNum(now) - dayNum(base);
-  const common = {
-    yellowAfter: Y, redAt: R, age,
-    lastCheckedAt: last ? last.checkedAt : null, lastResult: last ? last.result : null, lastBy: last ? last.checkedBy : null,
-    neverChecked: !last,
-    firstAfterDays: first ? dayNum(first.checkedAt) - dayNum(eq.createdAt) : null,
-  };
-  if (eq.alloc === 'refill') {
-    return { ...common, zone: 'none', active: false, overdue: false, yellow: false, checkedInCycle: false, daysLeft: null, nextDue: null,
-      label: eq.vacant ? 'At refill · place vacant' : 'Sent for refill', tone: eq.vacant ? 'ng' : 'due' };
-  }
-  const zone = age >= R ? 'red' : age > Y ? 'yellow' : 'green';
-  let label, tone;
-  if (zone === 'red') { label = `Red · Day ${age}`; tone = 'ng'; }
-  else if (last && last.result === 'NG') { label = 'NG'; tone = 'ng'; }
-  else if (zone === 'yellow') { label = `Yellow · Day ${age}`; tone = 'due'; }
-  else if (!last) { label = 'Not checked yet'; tone = 'new'; }
-  else { label = 'Green · OK'; tone = 'ok'; }
-  return { ...common, zone, active: true, overdue: zone === 'red', yellow: zone === 'yellow', checkedInCycle: !!last && zone !== 'red',
-    daysLeft: R - age, nextDue: dayStart(dayNum(base) + R), label, tone };
-}
+const UserSchema = new Schema({
+  name: { type: String, required: true, trim: true },
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  plant: { type: String, required: true },
+  passwordHash: { type: String, required: true },
+  failedAttempts: { type: Number, default: 0 },
+  resetTokenHash: String,
+  resetExpires: Date,
+}, { timestamps: true });
 
-// Refill / HPT next due date from last date + interval (or a picked date)
-function addInterval(ymd, k) {
-  const m = String(k || '').match(/^(\d+)([dmy])$/);
-  if (!m) return null;
-  const d = new Date(ymd + 'T00:00:00Z'), n = Number(m[1]);
-  if (m[2] === 'd') d.setUTCDate(d.getUTCDate() + n);
-  else if (m[2] === 'm') d.setUTCMonth(d.getUTCMonth() + n);
-  else d.setUTCFullYear(d.getUTCFullYear() + n);
-  return d.toISOString().slice(0, 10);
-}
-function dueInfo(eq, kind, now = new Date()) {
-  const done = eq[kind + 'Done'], k = eq[kind + 'Int'];
-  const next = k === 'custom' ? (eq[kind + 'Custom'] || null) : (done && k ? addInterval(done, k) : null);
-  if (!next) return { last: done || '', interval: k || '', next: null, daysLeft: null };
-  return { last: done || '', interval: k, next, daysLeft: ymdNum(next) - dayNum(now) };
-}
+const PersonSchema = new Schema({ name: { type: String, default: '' }, email: { type: String, default: '' } }, { _id: false });
 
-async function inspectionMap(plant, eqIds) {
-  const match = { plant };
-  if (eqIds) match.eqId = { $in: eqIds };
-  const rows = await Inspection.aggregate([
-    { $match: match },
-    { $project: { photo: 0 } },
-    { $sort: { checkedAt: 1 } },
-    { $group: { _id: '$eqId', first: { $first: '$$ROOT' }, last: { $last: '$$ROOT' } } },
-  ]);
-  return Object.fromEntries(rows.map((r) => [r._id, r]));
-}
+const PlantSchema = new Schema({
+  name: { type: String, required: true, unique: true },
+  shops: [String],
+  types: [String],
+  caps: [String],
+  locations: [{ _id: false, shop: String, name: String }],
+  cleanedV2: { type: Boolean, default: false },              // starter lists removed once (v2)
+  settings: {
+    yellowAfter: { type: Number, default: 5 },   // green up to this day
+    redAt: { type: Number, default: 10 },        // red + mail from this day
+    plantHead: { type: PersonSchema, default: () => ({}) },
+    ehs: { type: PersonSchema, default: () => ({}) },
+    pinHash: { type: String, default: '' },      // password for the recipients panel
+    typeIntervals: [{ _id: false, type: String, refill: String, hpt: String }], // default refill / HPT interval per type
+  },
+}, { timestamps: true });
 
-function decorate(eq, agg, set, now) {
-  return { ...eq, status: computeStatus(eq, agg, set, now), refill: dueInfo(eq, 'refill', now), hpt: dueInfo(eq, 'hpt', now) };
-}
+// One cylinder = one QR. The QR travels with the cylinder; its location can change (spare interchange).
+const EquipmentSchema = new Schema({
+  eqId: { type: String, required: true, unique: true },      // e.g. AMB/U1/ABC/10/002
+  plant: { type: String, required: true, index: true },
+  type: { type: String, required: true },
+  cap: { type: String, default: '' },
+  shop: { type: String, required: true },
+  location: { type: String, required: true },
+  alloc: { type: String, enum: ['use', 'spare', 'refill'], default: 'use' },
+  vacant: { type: Boolean, default: false },                 // sent for refill without a spare
+  origShop: String,
+  origLocation: String,
+  resetAt: Date,                                             // timer restart (back from refill)
+  refillDone: { type: String, default: '' },                 // YYYY-MM-DD
+  refillInt: { type: String, default: '' },                  // 10d 15d 1m 3m 6m 1y 3y 5y custom
+  refillCustom: { type: String, default: '' },
+  hptDone: { type: String, default: '' },
+  hptInt: { type: String, default: '' },
+  hptCustom: { type: String, default: '' },
+  prints: { type: Number, default: 1 },
+  imported: { type: Boolean, default: false },
+  createdBy: String,
+}, { timestamps: true });                                    // createdAt = QR generated = timer start
 
-async function plantStatuses(plantName, filter = {}) {
-  const plant = await getPlant(plantName);
-  const list = await Equipment.find({ plant: plantName, ...filter }).sort({ eqId: 1 }).lean();
-  const map = await inspectionMap(plantName);
-  const now = new Date();
-  return { plant, set: plant.settings, items: list.map((eq) => decorate(eq, map[eq.eqId], plant.settings, now)) };
-}
+const InspectionSchema = new Schema({
+  eqId: { type: String, required: true, index: true },
+  plant: { type: String, required: true, index: true },
+  result: { type: String, enum: ['OK', 'NG'], required: true },
+  remark: { type: String, default: '' },
+  photo: { type: String, default: '' },                      // time-stamped JPEG data URL
+  photoAt: Date,
+  checkedBy: String,
+  checkedAt: { type: Date, default: Date.now, index: true }, // = scan end
+  startedAt: Date,                                           // scan start (details opened)
+  durationSec: Number,                                       // time at the station
+  gapDays: Number,
+  first: Boolean,
+  imported: { type: Boolean, default: false },
+  snapshot: { type: { type: String }, cap: String, shop: String, location: String },
+});
 
-module.exports = { computeStatus, dueInfo, addInterval, inspectionMap, decorate, plantStatuses, DAY };
+const MoveSchema = new Schema({
+  plant: { type: String, index: true },
+  action: String,             // 'Swap' | 'Sent for refill' | 'Back from refill'
+  installed: String,          // cylinder put at the place
+  removed: String,            // cylinder taken out
+  place: String,              // shop · location
+  movedTo: String,
+  reason: String,
+  by: String,
+  at: { type: Date, default: Date.now },
+});
+
+const QrLogSchema = new Schema({
+  eqId: String,
+  plant: { type: String, index: true },
+  action: { type: String, enum: ['Printed', 'Reprinted', 'Deleted'] },
+  reason: String,
+  by: String,
+  at: { type: Date, default: Date.now },
+});
+
+const MailLogSchema = new Schema({
+  plant: { type: String, index: true },
+  type: String,
+  key: String,
+  items: [String],                                          // per-item alert keys already mailed
+  to: [String],
+  subject: String,
+  body: String,
+  status: { type: String, default: 'sent' },
+  error: String,
+  at: { type: Date, default: Date.now },
+});
+MailLogSchema.index({ plant: 1, key: 1 });
+MailLogSchema.index({ plant: 1, items: 1 });
+
+module.exports = {
+  User: mongoose.model('User', UserSchema),
+  Plant: mongoose.model('Plant', PlantSchema),
+  Equipment: mongoose.model('Equipment', EquipmentSchema),
+  Inspection: mongoose.model('Inspection', InspectionSchema),
+  Move: mongoose.model('Move', MoveSchema),
+  QrLog: mongoose.model('QrLog', QrLogSchema),
+  MailLog: mongoose.model('MailLog', MailLogSchema),
+};
