@@ -5,7 +5,7 @@ import { qrLink, fd, ALLOC, stampImage, freshPhotoFile, loadImage } from '../uti
 export function Logo({ text }) {
   return (
     <div className="logo">
-      <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#e2231a" /><path d="M20 8 31 32h-5l-2.2-5h-7.6L14 32H9L20 8Zm0 9.5L17.6 23h4.8L20 17.5Z" fill="#fff" /></svg>
+      <span className="logo-chip"><img src="/amber-logo.png" alt="Amber" /></span>
       <span>{text}</span>
     </div>
   );
@@ -59,16 +59,20 @@ export function QrImage({ eqId, size = 150, scale = 6 }) {
   return src ? <img src={src} alt={`QR ${eqId}`} loading="lazy" style={{ width: size, height: size, imageRendering: 'pixelated', display: 'block' }} /> : <div style={{ width: size, height: size }} />;
 }
 
-// 10-day check bar: green / yellow / red
+// Monthly check bar: green / yellow / red
 export function Timer({ s }) {
   if (!s.active) return <span className="mut sm">Paused — at refill</span>;
-  const pct = Math.min(100, Math.max(4, (s.age / s.redAt) * 100));
   const col = s.zone === 'red' ? 'var(--red)' : s.zone === 'yellow' ? 'var(--amb)' : 'var(--ok)';
+  let text, pct;
+  if (s.done) { text = <>✓ Checked this month · next cycle in {s.daysLeft}d</>; pct = 100; }
+  else if (s.zone === 'red') {
+    text = <b style={{ color: '#ff8a80' }}>Pending {s.day} days{s.pendingSince ? ` (since ${fd(s.pendingSince)})` : ''}</b>; pct = 100;
+  } else if (!s.pendingSince) { text = <>New · first check by {fd(s.nextDue)}</>; pct = 4; }
+  else { text = <>Day <b>{s.day}</b> of {s.redAt} · {s.daysLeft}d to red</>; pct = Math.min(100, Math.max(4, (s.day / s.redAt) * 100)); }
   return (
     <div>
-      <div className="sm" style={{ whiteSpace: 'nowrap' }}>Day <b>{s.age}</b> of {s.redAt} · {s.zone === 'red' ? <b style={{ color: '#ff8a80' }}>mail sent</b> : `${s.daysLeft}d left`}</div>
+      <div className="sm" style={{ whiteSpace: 'nowrap' }}>{text}</div>
       <div className="bar" style={{ marginTop: 4, maxWidth: 160 }}><i style={{ width: `${pct}%`, background: col }} /></div>
-      {s.firstAfterDays != null && <div className="mut sm" style={{ whiteSpace: 'nowrap' }}>1st check {s.firstAfterDays}d after QR</div>}
     </div>
   );
 }
