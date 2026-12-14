@@ -26,6 +26,7 @@ const PlantSchema = new Schema({
     plantHead: { type: PersonSchema, default: () => ({}) },
     ehs: { type: PersonSchema, default: () => ({}) },
     pinHash: { type: String, default: '' },      // password for the recipients panel
+    typeIntervals: [{ _id: false, type: String, refill: String, hpt: String }], // default refill / HPT interval per type
   },
 }, { timestamps: true });
 
