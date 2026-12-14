@@ -2,8 +2,8 @@
 const router = require('express').Router();
 const { Equipment, QrLog, Inspection } = require('../models');
 const { getPlant, ensureMasters, nextEquipmentId } = require('../utils/plant');
-const { plantStatuses, inspectionMap, decorate } = require('../utils/status');
-const { isYmd } = require('../utils/time');
+const { plantStatuses, inspectionMap, decorate, typeDefault } = require('../utils/status');
+const { isYmd, todayKey } = require('../utils/time');
 
 const REASONS = ['Tag damaged', 'Tag faded / unreadable', 'Tag lost', 'Equipment relocated', 'Other'];
 const INTERVALS = ['', '10d', '15d', '1m', '3m', '6m', '1y', '3y', '5y', 'custom'];
@@ -109,6 +109,55 @@ router.post('/bulk-interval', async (req, res) => {
   res.json({ updated: n, skipped: skip });
 });
 
+// Default refill / HPT interval per type (applies to items without their own interval)
+router.get('/type-intervals', async (req, res) => {
+  const p = await getPlant(req.user.plant);
+  res.json(p.types.map((type) => ({ type, refill: typeDefault(type, 'refill', p.settings), hpt: typeDefault(type, 'hpt', p.settings) })));
+});
+router.put('/type-intervals', async (req, res) => {
+  const rows = Array.isArray(req.body.rows) ? req.body.rows : [];
+  const p = await getPlant(req.user.plant);
+  const ok = INTERVALS.filter((x) => x && x !== 'custom');
+  for (const r of rows) {
+    if (!p.types.includes(r.type)) return res.status(400).json({ message: `Unknown type ${r.type}` });
+    if ((r.refill && !ok.includes(r.refill)) || (r.hpt && !ok.includes(r.hpt))) return res.status(400).json({ message: `Invalid interval for ${r.type}` });
+  }
+  p.settings.typeIntervals = rows.map((r) => ({ type: r.type, refill: r.refill || '', hpt: r.hpt || '' }));
+  p.markModified('settings');
+  await p.save();
+  res.json({ ok: true });
+});
+
+// Bulk: mark selected items as checked OK on a date (records an inspection without photo, marked as bulk)
+router.post('/bulk-check', async (req, res) => {
+  const ids = Array.isArray(req.body.ids) ? req.body.ids.map(String) : [];
+  const date = String(req.body.date || '');
+  const remark = String(req.body.remark || '').trim().slice(0, 200);
+  if (!ids.length) return res.status(400).json({ message: 'Select at least one item.' });
+  if (!isYmd(date) || date > todayKey()) return res.status(400).json({ message: 'Pick a valid date (not in the future).' });
+  const list = await Equipment.find({ plant: req.user.plant, eqId: { $in: ids } }).lean();
+  const at = new Date(date + 'T04:30:00Z');
+  let n = 0, skip = 0;
+  for (const eq of list) {
+    if (eq.alloc === 'refill') { skip++; continue; }
+    await Inspection.create({ eqId: eq.eqId, plant: eq.plant, result: 'OK', remark: remark || 'Bulk marked checked', checkedBy: `${req.user.name} (bulk)`,
+      checkedAt: at, imported: true, snapshot: { type: eq.type, cap: eq.cap, shop: eq.shop, location: eq.location } });
+    n++;
+  }
+  res.json({ updated: n, skipped: skip });
+});
+
+// Bulk: delete selected items from the register (history stays)
+router.post('/bulk-delete', async (req, res) => {
+  const ids = Array.isArray(req.body.ids) ? req.body.ids.map(String) : [];
+  if (!ids.length) return res.status(400).json({ message: 'Select at least one item.' });
+  if (String(req.body.confirm || '') !== 'DELETE') return res.status(400).json({ message: 'Type DELETE to confirm.' });
+  const list = await Equipment.find({ plant: req.user.plant, eqId: { $in: ids } }).select('eqId').lean();
+  await Equipment.deleteMany({ plant: req.user.plant, eqId: { $in: list.map((e) => e.eqId) } });
+  if (list.length) await QrLog.insertMany(list.map((e) => ({ eqId: e.eqId, plant: req.user.plant, action: 'Deleted', reason: 'Bulk delete', by: req.user.name })));
+  res.json({ deleted: list.length });
+});
+
 /*
  * Bulk import from the plant sheet (parsed in the browser).
  * rows: [{ id?, location, shop, type, cap, insp?, refill?, hpt? }]  dates as YYYY-MM-DD
@@ -118,7 +167,7 @@ router.post('/import', async (req, res) => {
   const rows = Array.isArray(req.body.rows) ? req.body.rows.slice(0, 5000) : [];
   const update = !!req.body.update, overwriteLocation = !!req.body.overwriteLocation;
   const plant = req.user.plant, p = await getPlant(plant);
-  let added = 0, updated = 0, skipped = 0; const errors = [];
+  let added = 0, updated = 0, skipped = 0, dated = 0; const errors = [];
   for (const [i, r] of rows.entries()) {
     const row = {
       id: String(r.id || '').trim(), location: String(r.location || '').replace(/\s+/g, ' ').trim() || 'Location not given',
@@ -128,7 +177,23 @@ router.post('/import', async (req, res) => {
     if (!row.type) { errors.push(`Row ${i + 1}: type missing`); continue; }
     let eq = row.id ? await Equipment.findOne({ eqId: row.id }) : null;
     if (eq && eq.plant !== plant) { errors.push(`Row ${i + 1}: ${row.id} belongs to ${eq.plant}`); continue; }
-    if (eq && !update) { skipped++; continue; }
+    if (eq && !update) {
+      // Not updating details, but newer dates from the sheet are always taken
+      let touched = false;
+      for (const k of ['refill', 'hpt']) if (row[k] && (!eq[k + 'Done'] || row[k] > eq[k + 'Done'])) { eq[k + 'Done'] = row[k]; touched = true; }
+      if (touched) await eq.save();
+      if (row.insp) {
+        const last = await Inspection.findOne({ eqId: eq.eqId }).sort({ checkedAt: -1 }).select('checkedAt').lean();
+        const at = new Date(row.insp + 'T04:30:00Z');
+        if (!last || last.checkedAt < at) {
+          await Inspection.create({ eqId: eq.eqId, plant, result: 'OK', checkedBy: 'Imported (bulk)', checkedAt: at, imported: true,
+            snapshot: { type: eq.type, cap: eq.cap, shop: eq.shop, location: eq.location } });
+          touched = true;
+        }
+      }
+      if (touched) dated++; else skipped++;
+      continue;
+    }
     if (!eq || overwriteLocation) ensureMasters(p, row); else ensureMasters(p, { type: row.type, cap: row.cap });
     if (eq) {
       eq.type = row.type; if (row.cap) eq.cap = row.cap;
@@ -157,7 +222,7 @@ router.post('/import', async (req, res) => {
   }
   p.markModified('locations');
   await p.save();
-  res.json({ added, updated, skipped, errors });
+  res.json({ added, updated, dated, skipped, errors });
 });
 
 module.exports = router;
