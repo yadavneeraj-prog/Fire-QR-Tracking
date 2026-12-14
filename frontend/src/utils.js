@@ -10,7 +10,7 @@ export const dur = (s) => {
   return m ? `${m}m ${String(x).padStart(2, '0')}s` : `${x}s`;
 };
 export const ALLOC = { use: 'In use', spare: 'Spare', refill: 'Sent for refill' };
-export const INTERVALS = [['', 'Select interval'], ['10d', '10 days'], ['15d', '15 days'], ['1m', '1 month'], ['3m', '3 months'], ['6m', '6 months'], ['1y', '1 year'], ['3y', '3 years'], ['5y', '5 years'], ['custom', 'Pick date']];
+export const INTERVALS = [['', 'Default for type'], ['10d', '10 days'], ['15d', '15 days'], ['1m', '1 month'], ['3m', '3 months'], ['6m', '6 months'], ['1y', '1 year'], ['3y', '3 years'], ['5y', '5 years'], ['custom', 'Pick date']];
 
 // Same rule as the backend: last date + interval, or the picked date
 export function nextDueYmd(done, k, custom) {
