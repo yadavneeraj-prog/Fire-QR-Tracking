@@ -87,9 +87,15 @@ function addInterval(ymd, k) {
  * Built-in: ABC / DCP 5 years, CO2 5 years, Foam / AFFF 3 years. Each plant can change them.
  */
 const BUILTIN_IV = [[/CO2|CARBON/i, '5y'], [/FOAM|AFFF/i, '3y'], [/ABC|DCP|POWDER|BC\b/i, '5y']];
+// Fixed groups always shown in "Defaults by type", even if the plant has no such type yet
+const GROUPS = [['ABC', /ABC|DCP|POWDER|BC\b/i], ['CO2', /CO2|CARBON/i], ['Foam', /FOAM|AFFF/i]];
 function typeDefault(type, kind, set) {
-  const row = (set && set.typeIntervals || []).find((r) => r.type === type);
-  if (row && row[kind]) return row[kind];
+  const rows = (set && set.typeIntervals) || [];
+  const exact = rows.find((r) => r.type === type);           // a row for this exact type
+  if (exact && exact[kind]) return exact[kind];
+  const g = GROUPS.find(([, re]) => re.test(String(type || '')));  // else its group row (ABC / CO2 / Foam)
+  const grp = g && rows.find((r) => r.type === g[0]);
+  if (grp && grp[kind]) return grp[kind];
   const hit = BUILTIN_IV.find(([re]) => re.test(String(type || '')));
   return hit ? hit[1] : '';
 }
@@ -129,4 +135,4 @@ async function plantStatuses(plantName, filter = {}) {
   return { plant, set, items: list.map((eq) => decorate(eq, map[eq.eqId], st, now)) };
 }
 
-module.exports = { computeStatus, dueInfo, typeDefault, addInterval, inspectionMap, decorate, plantStatuses, DAY };
+module.exports = { computeStatus, dueInfo, typeDefault, GROUPS, addInterval, inspectionMap, decorate, plantStatuses, DAY };
