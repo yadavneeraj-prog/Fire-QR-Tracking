@@ -16,11 +16,13 @@ export default function Equipment({ masters, setMasters, onOpen, onHistory, noti
   const [alloc, setAlloc] = useState('');
   const [modal, setModal] = useState(null);
   const [err, setErr] = useState('');
+  const [sel, setSel] = useState(() => new Set());
 
   async function load() {
     try {
       const r = await api.get('/equipment', { params: { shop: shop || undefined, type: type || undefined, alloc: alloc || undefined } });
       setList(r.data.items); setTotal(r.data.total); setSet(r.data.set); setErr('');
+      setSel((old) => new Set([...old].filter((id) => r.data.items.some((i) => i.eqId === id))));
     } catch (e) { setErr(errMsg(e)); }
   }
   useEffect(() => { load(); }, [shop, type, alloc, refreshKey]);
@@ -46,18 +48,28 @@ export default function Equipment({ masters, setMasters, onOpen, onHistory, noti
         <button className="btn" onClick={() => setModal({ kind: 'refill' })}>🧯 Send for refill</button>
         <button className="btn" onClick={() => setModal({ kind: 'import' })}>⬆ Bulk import</button>
         <button className="btn" onClick={() => setModal({ kind: 'interval' })} disabled={!list?.length}>Set refill / HPT interval</button>
+        <button className="btn" onClick={() => setModal({ kind: 'typeiv' })}>Defaults by type</button>
         <button className="btn p" onClick={() => setModal({ kind: 'form' })}>+ Register (manual)</button>
       </div>
       {err && <p className="err">{err}</p>}
+      {sel.size > 0 && (
+        <div className="row warnbox" style={{ alignItems: 'center' }}>
+          <b>{sel.size} selected</b>
+          <button className="btn p" onClick={() => setModal({ kind: 'bcheck' })}>✓ Mark checked (OK)</button>
+          <button className="btn" onClick={() => setModal({ kind: 'bdel' })}>🗑 Delete selected</button>
+          <button className="btn" onClick={() => setSel(new Set())}>Clear selection</button>
+        </div>
+      )}
 
       <div className="panel glass">
         <div className="scroll">
           <table className="stack">
-            <thead><tr><th>QR</th><th>ID</th><th>Type</th><th>Cap.</th><th>Allocation</th><th>Shop</th><th>Location</th><th>{set.redAt}-day check</th><th>Next refill</th><th>Next HPT</th><th>Status</th><th></th><th></th></tr></thead>
+            <thead><tr><th><input type="checkbox" aria-label="Select all" checked={!!list?.length && list.every((e) => sel.has(e.eqId))} onChange={(ev) => setSel(ev.target.checked ? new Set((list || []).map((e) => e.eqId)) : new Set())} style={{ width: 18, height: 18 }} /></th><th>QR</th><th>ID</th><th>Type</th><th>Cap.</th><th>Allocation</th><th>Shop</th><th>Location</th><th>Monthly check</th><th>Next refill</th><th>Next HPT</th><th>Status</th><th></th><th></th></tr></thead>
             <tbody>
-              {!list ? <tr><td colSpan={13} className="empty">Loading…</td></tr>
+              {!list ? <tr><td colSpan={14} className="empty">Loading…</td></tr>
                 : list.length ? list.map((e) => (
                   <tr key={e.eqId}>
+                    <td data-l="Select"><input type="checkbox" aria-label={`Select ${e.eqId}`} checked={sel.has(e.eqId)} onChange={() => setSel((o) => { const n = new Set(o); n.has(e.eqId) ? n.delete(e.eqId) : n.add(e.eqId); return n; })} style={{ width: 18, height: 18 }} /></td>
                     <td data-l="QR"><div style={{ background: '#fff', borderRadius: 6, padding: 2, width: 48 }}><QrImage eqId={e.eqId} size={44} scale={3} /></div></td>
                     <td data-l="ID"><b>{e.eqId}</b></td>
                     <td data-l="Type">{e.type}</td>
@@ -79,7 +91,7 @@ export default function Equipment({ masters, setMasters, onOpen, onHistory, noti
                         }} />
                     </td>
                   </tr>
-                )) : <tr><td colSpan={13} className="empty">{shop || type || alloc ? 'No equipment matches the filter.' : 'No equipment yet. Use “Bulk import” or “+ Register (manual)”.'}</td></tr>}
+                )) : <tr><td colSpan={14} className="empty">{shop || type || alloc ? 'No equipment matches the filter.' : 'No equipment yet. Use “Bulk import” or “+ Register (manual)”.'}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -94,6 +106,9 @@ export default function Equipment({ masters, setMasters, onOpen, onHistory, noti
       {modal?.kind === 'install' && <InstallSpare spare={modal.eq} onClose={close} onDone={(m) => { close(); changed(m); }} />}
       {modal?.kind === 'back' && <BackFromRefill eq={modal.eq} onClose={close} onDone={(m) => { close(); changed(m); }} />}
       {modal?.kind === 'interval' && <BulkInterval list={list || []} filterText={[shop || 'all shops', type || 'all types', alloc ? ALLOC[alloc] : ''].filter(Boolean).join(', ')} onClose={close} onDone={(m) => { close(); changed(m); }} />}
+      {modal?.kind === 'bcheck' && <BulkCheck ids={[...sel]} onClose={close} onDone={(m) => { close(); setSel(new Set()); changed(m); }} />}
+      {modal?.kind === 'bdel' && <BulkDelete ids={[...sel]} onClose={close} onDone={(m) => { close(); setSel(new Set()); changed(m); }} />}
+      {modal?.kind === 'typeiv' && <TypeIntervals onClose={close} onDone={(m) => { close(); changed(m); }} />}
       {modal?.kind === 'import' && <BulkImport onClose={close} onDone={(m) => { close(); api.get('/masters').then((r) => setMasters(r.data)); changed(m); }} />}
     </div>
   );
@@ -281,6 +296,95 @@ function DeleteEq({ eq, onClose, onDone }) {
   );
 }
 
+function BulkCheck({ ids, onClose, onDone }) {
+  const today = new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10);
+  const [date, setDate] = useState(today);
+  const [remark, setRemark] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function go() {
+    setBusy(true); setErr('');
+    try { const r = await api.post('/equipment/bulk-check', { ids, date, remark }); onDone(`${r.data.updated} marked checked on ${fd(date)}${r.data.skipped ? `, ${r.data.skipped} skipped (at refill)` : ''}`); }
+    catch (e) { setErr(errMsg(e)); setBusy(false); }
+  }
+  return (
+    <Modal onClose={onClose}>
+      <h2>Mark {ids.length} item{ids.length > 1 ? 's' : ''} as checked (OK)</h2>
+      <p className="mut sm">Use this for checks already done on paper. Each item gets an OK inspection on this date (no photo, marked “bulk” in History). If the date is in this month they turn green “Done this month”.</p>
+      <label htmlFor="bcd">Check date</label>
+      <input id="bcd" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
+      <label htmlFor="bcr">Remark (optional)</label>
+      <input id="bcr" value={remark} onChange={(e) => setRemark(e.target.value)} placeholder="e.g. Monthly round by EHS, paper sheet" />
+      <div className="err">{err}</div>
+      <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn p" disabled={busy || !date} onClick={go}>{busy ? 'Saving…' : 'Mark checked'}</button>
+      </div>
+    </Modal>
+  );
+}
+
+function BulkDelete({ ids, onClose, onDone }) {
+  const [txt, setTxt] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal onClose={onClose}>
+      <h2>Delete {ids.length} item{ids.length > 1 ? 's' : ''}?</h2>
+      <p className="mut sm">Removes them and their QR codes from the register. Inspection history is kept. This cannot be undone.</p>
+      <p className="sm" style={{ maxHeight: 90, overflow: 'auto' }}>{ids.slice(0, 30).join(', ')}{ids.length > 30 ? ` … +${ids.length - 30} more` : ''}</p>
+      <label htmlFor="bdc">Type <b>DELETE</b> to confirm</label>
+      <input id="bdc" value={txt} onChange={(e) => setTxt(e.target.value)} />
+      <div className="err">{err}</div>
+      <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn p" disabled={busy || txt !== 'DELETE'} onClick={async () => {
+          setBusy(true); setErr('');
+          try { const r = await api.post('/equipment/bulk-delete', { ids, confirm: txt }); onDone(`${r.data.deleted} items deleted`); }
+          catch (e) { setErr(errMsg(e)); setBusy(false); }
+        }}>{busy ? 'Deleting…' : 'Delete'}</button>
+      </div>
+    </Modal>
+  );
+}
+
+function TypeIntervals({ onClose, onDone }) {
+  const [rows, setRows] = useState(null);
+  const [err, setErr] = useState('');
+  const opts = INTERVALS.filter(([k]) => k && k !== 'custom');
+  useEffect(() => { api.get('/equipment/type-intervals').then((r) => setRows(r.data)).catch((e) => setErr(errMsg(e))); }, []);
+  const upd = (i, k, v) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
+  return (
+    <Modal onClose={onClose} wide>
+      <h2>Refill / HPT interval by type</h2>
+      <p className="mut sm">Used for every item that has no interval of its own: next date = last refill / HPT date + this interval. An interval set on an item (Edit, or “Set refill / HPT interval”) overrides this. Built-in: ABC 5 years, CO2 5 years, Foam 3 years.</p>
+      {!rows ? <p className="mut">Loading…</p> : !rows.length ? <p className="mut">No types yet. Add types first (Register → Type ⋮ Add, or Bulk import).</p> : (
+        <table className="stack">
+          <thead><tr><th>Type</th><th>Refill every</th><th>HPT every</th></tr></thead>
+          <tbody>{rows.map((r, i) => (
+            <tr key={r.type}><td data-l="Type"><b>{r.type}</b></td>
+              {['refill', 'hpt'].map((k) => (
+                <td key={k} data-l={k === 'hpt' ? 'HPT every' : 'Refill every'}>
+                  <select value={r[k] || ''} onChange={(e) => upd(i, k, e.target.value)}>
+                    <option value="">Not set</option>{opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select>
+                </td>
+              ))}
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+      <div className="err">{err}</div>
+      <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn p" disabled={!rows?.length} onClick={async () => {
+          try { await api.put('/equipment/type-intervals', { rows }); onDone('Default intervals saved'); } catch (e) { setErr(errMsg(e)); }
+        }}>Save</button>
+      </div>
+    </Modal>
+  );
+}
+
 function BulkInterval({ list, filterText, onClose, onDone }) {
   const [kind, setKind] = useState('refill');
   const [interval, setIv] = useState('1y');
@@ -351,7 +455,7 @@ function BulkImport({ onClose, onDone }) {
     try {
       const rows = R.filter((r) => !r.errs.length && (!r.exists || update)).map(({ id, location, shop, type, cap, insp, refill, hpt }) => ({ id, location, shop, type, cap, insp, refill, hpt }));
       const r = await api.post('/equipment/import', { rows, update, overwriteLocation: overwrite });
-      onDone(`Import done — ${r.data.added} added, ${r.data.updated} updated${r.data.errors.length ? `, ${r.data.errors.length} errors` : ''}`);
+      onDone(`Import done — ${r.data.added} added, ${r.data.updated} updated${r.data.dated ? `, ${r.data.dated} got newer dates` : ''}${r.data.skipped ? `, ${r.data.skipped} unchanged` : ''}${r.data.errors.length ? `, ${r.data.errors.length} errors` : ''}`);
     } catch (e2) { setErr(errMsg(e2)); } finally { setBusy(false); }
   }
 
@@ -373,7 +477,7 @@ function BulkImport({ onClose, onDone }) {
       </div>
       {parsed && (<>
         <div className="inl" style={{ marginTop: 12 }}>
-          <b>{R.length} rows read</b> · <Tag tone="ok">{nw.length} new</Tag> <Tag tone="new">{ex.length} existing ({update ? (overwrite ? 'update dates + location' : 'update dates only — locations kept') : 'will skip'})</Tag> {bad.length > 0 && <Tag tone="ng">{bad.length} with errors (skipped)</Tag>}
+          <b>{R.length} rows read</b> · <Tag tone="ok">{nw.length} new</Tag> <Tag tone="new">{ex.length} existing ({update ? (overwrite ? 'update details + location' : 'update details — locations kept') : 'newer dates taken, rest kept'})</Tag> {bad.length > 0 && <Tag tone="ng">{bad.length} with errors (skipped)</Tag>}
           {units.length > 0 && <div className="mut sm" style={{ marginTop: 6 }}>Unit in file: {units.join(', ')} — rows go into your plant.</div>}
         </div>
         <div className="scroll" style={{ maxHeight: 260, marginTop: 10 }}>
