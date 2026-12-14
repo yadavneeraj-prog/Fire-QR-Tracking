@@ -22,7 +22,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
 .hide{display:none!important}
 .mut{color:var(--mut)}.sm{font-size:13px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}
-.logo svg{width:34px;height:34px;flex:none}
+.logo-chip{background:#fff;border-radius:8px;padding:3px 7px;display:inline-flex;align-items:center;flex:none}.logo-chip img{height:28px;width:auto;display:block}
 #auth{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
 .card{width:min(420px,100%);padding:28px}
 .card h1{font-size:26px;margin:18px 0 4px}
@@ -77,6 +77,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .qrbox img{display:block;width:140px;height:140px;image-rendering:pixelated}
 .label{width:260px;background:#fff;color:#111;border-radius:12px;padding:14px;text-align:center;border:3px solid var(--red)}
 .label h3{color:#d0211a;font-size:15px}.label img{width:170px;height:170px;margin:6px auto;display:block;image-rendering:pixelated}
+.label img.lblogo{width:auto;height:30px;margin:0 auto 4px;display:block;image-rendering:auto}
 .label .id{font:700 18px "Inter Tight",sans-serif}
 .verdict{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .verdict button{min-height:72px;border-radius:14px;border:2px solid var(--line);background:var(--glass);font:700 22px "Inter Tight",sans-serif;cursor:pointer;color:var(--mut)}
