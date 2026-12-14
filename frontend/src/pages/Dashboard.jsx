@@ -17,14 +17,14 @@ export default function Dashboard({ data, onOpen }) {
 
       <div className="panel glass">
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <h2 style={{ margin: 0 }}>{R}-day check coverage</h2>
-          <span className="mut sm">{k.checked} of {k.active} checked within {R} days · {k.coverage}%</span>
+          <h2 style={{ margin: 0 }}>Monthly check coverage</h2>
+          <span className="mut sm">{k.checked} of {k.active} checked this month · {k.coverage}%</span>
         </div>
         <div className="bar big" style={{ marginTop: 12, display: 'flex' }}>
           {k.active > 0 && <><i style={{ width: `${(k.green / n) * 100}%`, background: 'var(--ok)' }} /><i style={{ width: `${(k.yellow / n) * 100}%`, background: 'var(--amb)' }} /><i style={{ width: `${(k.red / n) * 100}%`, background: 'var(--red)' }} /></>}
         </div>
         <p className="sm" style={{ margin: '12px 0 0', lineHeight: 2 }}>
-          <Tag tone="ok">Day 0–{Y} Green</Tag> no notification &nbsp; <Tag tone="due">Day {Y + 1}–{R - 1} Yellow</Tag> in-app notification &nbsp; <Tag tone="ng">Day {R}+ Red</Tag> pop-up + mail to Plant Head &amp; EHS
+          From the 1st of every month: <Tag tone="ok">Day 1–{Y} Green</Tag> no notification &nbsp; <Tag tone="due">Day {Y + 1}–{R - 1} Yellow</Tag> in-app notification &nbsp; <Tag tone="ng">Day {R}+ Red</Tag> pop-up + mail, stays red until checked &nbsp; <Tag tone="ok">Checked</Tag> green till month end
         </p>
       </div>
 
@@ -50,7 +50,7 @@ export default function Dashboard({ data, onOpen }) {
         <h2>Needs attention — yellow, red, NG, refill / HPT due, vacant</h2>
         <div className="scroll">
           <table className="stack">
-            <thead><tr><th>ID</th><th>Type</th><th>Allocation</th><th>Shop</th><th>Location</th><th>{R}-day check</th><th>Next refill</th><th>Next HPT</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>ID</th><th>Type</th><th>Allocation</th><th>Shop</th><th>Location</th><th>Monthly check</th><th>Next refill</th><th>Next HPT</th><th>Status</th><th></th></tr></thead>
             <tbody>
               {attention.length ? attention.slice(0, 300).map((e) => (
                 <tr key={e.eqId}>
