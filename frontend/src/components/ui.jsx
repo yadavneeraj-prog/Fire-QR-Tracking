@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { qrLink, fd, ALLOC, stampImage, freshPhotoFile, loadImage } from '../utils';
+import { AMBER_LOGO } from '../brand';
 
 export function Logo({ text }) {
   return (
     <div className="logo">
-      <span className="logo-chip"><img src="/amber-logo.png" alt="Amber" /></span>
+      <span className="logo-chip"><img src={AMBER_LOGO} alt="Amber" /></span>
       <span>{text}</span>
     </div>
   );
