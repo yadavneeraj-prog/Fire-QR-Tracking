@@ -5,6 +5,7 @@ import api, { errMsg } from '../api';
 import { AllocTag, Dots, Due, Modal, QrImage, Tag, Timer } from '../components/ui';
 import { ALLOC, INTERVALS, IMPORT_HEADER, qrLink, daysUntil, fd, mapRows, nextDueYmd, splitText } from '../utils';
 import { SendRefill, InstallSpare, BackFromRefill } from './Moves';
+import { AMBER_LOGO } from '../brand';
 
 const REASONS = ['Tag damaged', 'Tag faded / unreadable', 'Tag lost', 'Equipment relocated', 'Other'];
 
@@ -112,7 +113,7 @@ export default function Equipment({ masters, setMasters, onOpen, onHistory, noti
       {modal?.kind === 'bprint' && <BulkPrint items={(list || []).filter((e) => sel.has(e.eqId))} onClose={close} onDone={(m) => { close(); setSel(new Set()); changed(m); }} />}
       {modal?.kind === 'bcheck' && <BulkCheck ids={[...sel]} onClose={close} onDone={(m) => { close(); setSel(new Set()); changed(m); }} />}
       {modal?.kind === 'bdel' && <BulkDelete ids={[...sel]} onClose={close} onDone={(m) => { close(); setSel(new Set()); changed(m); }} />}
-      {modal?.kind === 'typeiv' && <TypeIntervals onClose={close} onDone={(m) => { close(); changed(m); }} />}
+      {modal?.kind === 'typeiv' && <TypeIntervals setMasters={setMasters} onClose={close} onDone={(m) => { close(); changed(m); }} />}
       {modal?.kind === 'import' && <BulkImport onClose={close} onDone={(m) => { close(); api.get('/masters').then((r) => setMasters(r.data)); changed(m); }} />}
     </div>
   );
@@ -241,7 +242,7 @@ function QrModal({ eq, onClose, onReprint }) {
       <h2>QR tag · {eq.eqId}</h2>
       <div style={{ display: 'grid', placeItems: 'center', margin: '10px 0' }}>
         <div className="label print-area">
-          <img className="lblogo" src="/amber-logo.png" alt="Amber" />
+          <img className="lblogo" src={AMBER_LOGO} alt="Amber" />
           <h3>FIRE SAFETY EQUIPMENT</h3>
           <div style={{ display: 'flex', justifyContent: 'center', margin: '6px 0' }}><QrImage eqId={eq.eqId} size={170} /></div>
           <div className="id">{eq.eqId}</div>
@@ -305,7 +306,7 @@ function DeleteEq({ eq, onClose, onDone }) {
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function printLabels(items) {
   const qrs = await Promise.all(items.map((e) => QRCode.toDataURL(qrLink(e.eqId), { errorCorrectionLevel: 'M', margin: 1, scale: 8 })));
-  const logo = `${window.location.origin}/amber-logo.png`;
+  const logo = AMBER_LOGO;
   const cells = items.map((e, i) => `<div class="lb"><img class="logo" src="${logo}" alt="Amber"><h3>FIRE SAFETY EQUIPMENT</h3><img src="${qrs[i]}"><div class="id">${esc(e.eqId)}</div><div class="t">${esc(e.type)} ${esc(e.cap)}</div><div class="l">${esc(e.shop)} — ${esc(e.location)}</div><div class="f">Scan to inspect · Amber ${esc(e.plant)}</div></div>`).join('');
   const html = `<!doctype html><html><head><title>QR labels</title><style>
     @page{size:A4;margin:8mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#111}
@@ -315,7 +316,7 @@ async function printLabels(items) {
     .id{font-weight:700;font-size:10.5pt}.t{font-size:8.5pt}.l{font-size:7.5pt;color:#444;line-height:1.2;max-height:2.4em;overflow:hidden}.f{font-size:6.5pt;color:#777;margin-top:1mm}
   </style></head><body><div class="g">${cells}</div></body></html>`;
   const f = document.createElement('iframe');
-  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  f.style.cssText = 'position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0';
   document.body.appendChild(f);
   f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
   // wait until the logo and all QR images are loaded
@@ -323,6 +324,25 @@ async function printLabels(items) {
   await new Promise((r) => setTimeout(r, 200));
   f.contentWindow.focus(); f.contentWindow.print();
   setTimeout(() => f.remove(), 60000);
+}
+
+function LabelPreview({ items }) {
+  return (
+    <div style={{ background: '#e9ecf2', borderRadius: 12, padding: 12, maxHeight: '55vh', overflow: 'auto', marginTop: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 10 }}>
+        {items.map((e) => (
+          <div key={e.eqId} style={{ background: '#fff', color: '#111', border: '2px solid #d0211a', borderRadius: 8, padding: 8, textAlign: 'center' }}>
+            <img src={AMBER_LOGO} alt="Amber" style={{ height: 20, width: 'auto', display: 'block', margin: '0 auto 2px' }} />
+            <div style={{ color: '#d0211a', fontWeight: 700, fontSize: 10 }}>FIRE SAFETY EQUIPMENT</div>
+            <div style={{ display: 'flex', justifyContent: 'center', margin: '4px 0' }}><QrImage eqId={e.eqId} size={96} scale={4} /></div>
+            <div style={{ fontWeight: 700, fontSize: 12 }}>{e.eqId}</div>
+            <div style={{ fontSize: 11 }}>{e.type} {e.cap}</div>
+            <div style={{ fontSize: 10, color: '#444', lineHeight: 1.2 }}>{e.shop} — {e.location}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function BulkPrint({ items, onClose, onDone }) {
@@ -334,6 +354,7 @@ function BulkPrint({ items, onClose, onDone }) {
   const [busy, setBusy] = useState(false);
   const pick = onlyNew ? fresh : items;
   const needReason = !onlyNew && done.length > 0;
+  const pages = Math.ceil(pick.length / 12);
   async function go() {
     if (needReason && !reason) return setErr('Select a reprint reason.');
     if (needReason && reason === 'Other' && !remarks.trim()) return setErr('Write the reason in remarks.');
@@ -345,9 +366,9 @@ function BulkPrint({ items, onClose, onDone }) {
     } catch (e) { setErr(errMsg(e)); setBusy(false); }
   }
   return (
-    <Modal onClose={onClose}>
-      <h2>Print QR labels</h2>
-      <p className="mut sm">A4 sheet, 12 labels per page (3 × 4), same design as the single label. Use “Actual size / 100%” in the print dialog.</p>
+    <Modal onClose={onClose} wide>
+      <h2>Print QR labels — preview</h2>
+      <p className="mut sm">{pick.length} label{pick.length === 1 ? '' : 's'} · A4, 12 per page (3 × 4) · {pages} page{pages === 1 ? '' : 's'}. In the print window choose your printer, or <b>“Save as PDF”</b> to keep a copy. Use “Actual size / 100%”.</p>
       <p><Tag tone="ok">{fresh.length} never printed</Tag> {done.length > 0 && <Tag tone="due">{done.length} already printed</Tag>}</p>
       {fresh.length > 0 && done.length > 0 && (
         <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -359,10 +380,11 @@ function BulkPrint({ items, onClose, onDone }) {
         <select id="bpr" value={reason} onChange={(e) => setReason(e.target.value)}><option value="">Select reason</option>{REASONS.map((r) => <option key={r}>{r}</option>)}</select>
         {reason === 'Other' && <><label htmlFor="bpm">Remarks</label><input id="bpm" value={remarks} onChange={(e) => setRemarks(e.target.value)} /></>}
       </>}
+      {pick.length > 0 ? <LabelPreview items={pick} /> : <p className="mut">Nothing selected to print.</p>}
       <div className="err">{err}</div>
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         <button className="btn" onClick={onClose}>Cancel</button>
-        <button className="btn p" disabled={busy || !pick.length} onClick={go}>{busy ? 'Preparing…' : `Print ${pick.length} label${pick.length === 1 ? '' : 's'}`}</button>
+        <button className="btn p" disabled={busy || !pick.length} onClick={go}>{busy ? 'Opening print…' : `🖨 Print / Save PDF (${pick.length})`}</button>
       </div>
     </Modal>
   );
@@ -420,16 +442,30 @@ function BulkDelete({ ids, onClose, onDone }) {
   );
 }
 
-function TypeIntervals({ onClose, onDone }) {
+function TypeIntervals({ setMasters, onClose, onDone }) {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
+  const [newType, setNewType] = useState('');
   const opts = INTERVALS.filter(([k]) => k && k !== 'custom');
   useEffect(() => { api.get('/equipment/type-intervals').then((r) => setRows(r.data)).catch((e) => setErr(errMsg(e))); }, []);
+  async function addType() {
+    const v = newType.trim();
+    if (!v) return;
+    setErr('');
+    try {
+      const m = await api.post('/masters/type', { value: v });
+      setMasters(m.data);
+      const r = await api.get('/equipment/type-intervals');
+      // keep what was already changed on screen, add the new row
+      setRows((old) => r.data.map((x) => old?.find((o) => o.type === x.type) || x));
+      setNewType('');
+    } catch (e) { setErr(errMsg(e)); }
+  }
   const upd = (i, k, v) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
   return (
     <Modal onClose={onClose} wide>
       <h2>Refill / HPT interval by type</h2>
-      <p className="mut sm">Used for every item that has no interval of its own: next date = last refill / HPT date + this interval. <b>ABC</b>, <b>CO2</b> and <b>Foam</b> rows cover every type with that word in its name (e.g. “Mechanical Foam 9L”, “AFFF”, “DCP”). A row for an exact type overrides its group, and an interval set on an item (Edit, or “Set refill / HPT interval”) overrides both. Built-in: ABC 5 years, CO2 5 years, Foam 3 years.</p>
+      <p className="mut sm">Used for every item that has no interval of its own: next date = last refill / HPT date + this interval. The group rows (ABC, CO2, Foam, Water, Clean Agent, K-Type) cover every type with that word in its name (e.g. “Mechanical Foam 9L”, “AFFF”, “DCP”, “FM-200”). A row for an exact type overrides its group, and an interval set on an item (Edit, or “Set refill / HPT interval”) overrides both. Need another type? Add it below — it is also added to the Type list.</p>
       {!rows ? <p className="mut">Loading…</p> : (
         <table className="stack">
           <thead><tr><th>Type</th><th>Refill every</th><th>HPT every</th></tr></thead>
@@ -446,6 +482,10 @@ function TypeIntervals({ onClose, onDone }) {
           ))}</tbody>
         </table>
       )}
+      <div className="row" style={{ marginTop: 12 }}>
+        <input value={newType} onChange={(e) => setNewType(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addType()} placeholder="New type, e.g. Modular ABC, Clean Agent FK-5-1-12" style={{ flex: 1, minWidth: 200 }} maxLength={40} />
+        <button type="button" className="btn" onClick={addType} disabled={!newType.trim()}>+ Add type</button>
+      </div>
       <div className="err">{err}</div>
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         <button className="btn" onClick={onClose}>Cancel</button>
