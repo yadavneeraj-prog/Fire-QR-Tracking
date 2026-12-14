@@ -151,7 +151,7 @@ router.post('/bulk-check', async (req, res) => {
 router.post('/bulk-delete', async (req, res) => {
   const ids = Array.isArray(req.body.ids) ? req.body.ids.map(String) : [];
   if (!ids.length) return res.status(400).json({ message: 'Select at least one item.' });
-  if (String(req.body.confirm || '') !== 'DELETE') return res.status(400).json({ message: 'Type DELETE to confirm.' });
+  if (String(req.body.confirm || '').trim().toUpperCase() !== 'DELETE') return res.status(400).json({ message: 'Type DELETE to confirm.' });
   const list = await Equipment.find({ plant: req.user.plant, eqId: { $in: ids } }).select('eqId').lean();
   await Equipment.deleteMany({ plant: req.user.plant, eqId: { $in: list.map((e) => e.eqId) } });
   if (list.length) await QrLog.insertMany(list.map((e) => ({ eqId: e.eqId, plant: req.user.plant, action: 'Deleted', reason: 'Bulk delete', by: req.user.name })));
